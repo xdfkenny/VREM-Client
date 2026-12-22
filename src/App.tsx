@@ -371,12 +371,12 @@ export default function App() {
     setDockTab("timeline");
   };
 
-  const selectQuake = (q: Quake, id: string, fromTimeline = false) => {
+  const selectQuake = (q: Quake, id: string) => {
     setSelectedQuakeId(id);
     setSelectedStationCode(null);
     setInspectorOpen(true);
+    setDockTab("replay");
     setCinemaPausedUntil(Date.now() + 25_000);
-    if (!fromTimeline) setDockTab("replay");
     mapRef.current?.focusPoint(q.lat, q.lon);
   };
 
@@ -791,7 +791,7 @@ export default function App() {
               replay={replay}
               tab={dockTab}
               onTabChange={setDockTab}
-              onSelectEvent={(q, id) => selectQuake(q, id, true)}
+              onSelectEvent={(q, id) => selectQuake(q, id)}
             />
           </div>
         </section>
@@ -833,7 +833,7 @@ export default function App() {
               setCinemaPausedUntil(Date.now() + 25_000);
               mapRef.current?.focusStation(station.lat, station.lon);
             }}
-            onSelectEvent={(q, id) => selectQuake(q, id, true)}
+            onSelectEvent={(q, id) => selectQuake(q, id)}
             onOpenSettings={form.openSettings}
           />
         )}
