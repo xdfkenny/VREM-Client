@@ -83,17 +83,12 @@ export function phraseText(names: string[]): string {
   return names.map(clipToText).join("");
 }
 
-/** Spanish gloss for the spoken clip phrase shown alongside the Chinese cue. */
-export function phraseGlossEs(names: string[]): string {
-  if (names.length === 0) return "";
-  const hasAlert = names.includes("alert");
-  if (names.includes("arrive")) {
-    return hasAlert ? "Alerta · Llegada de onda S" : "Llegada de onda S";
-  }
-  const hasSecond = names.includes("second");
-
-  // Read the phrase the way it is spoken: a digit followed by 十 or by a 十X
-  // compound is a tens digit (四十五), otherwise it is a unit (一百零五).
+/**
+ * Read the numeric value out of a phrase the way it is spoken: a digit
+ * followed by 十 or a 十X compound is a tens digit (四十五), otherwise it is a
+ * unit (一百零五).
+ */
+function phraseValue(names: string[]): number {
   let value = 0;
   let afterHundreds = false;
   for (let i = 0; i < names.length; i++) {
@@ -119,11 +114,103 @@ export function phraseGlossEs(names: string[]): string {
       }
     }
   }
+  return value;
+}
 
+/** Spanish gloss for the spoken clip phrase shown alongside the Chinese cue. */
+export function phraseGlossEs(names: string[]): string {
+  if (names.length === 0) return "";
+  const hasAlert = names.includes("alert");
+  if (names.includes("arrive")) {
+    return hasAlert ? "Alerta · Llegada de onda S" : "Llegada de onda S";
+  }
+  const hasSecond = names.includes("second");
+  const value = phraseValue(names);
   if (value === 0) return hasAlert ? "Alerta sísmica" : "";
   if (hasAlert) return `Alerta · ${value} s`;
   if (hasSecond) return `${value} segundos`;
   return String(value);
+}
+
+const ES_ONES = [
+  "cero",
+  "uno",
+  "dos",
+  "tres",
+  "cuatro",
+  "cinco",
+  "seis",
+  "siete",
+  "ocho",
+  "nueve",
+  "diez",
+  "once",
+  "doce",
+  "trece",
+  "catorce",
+  "quince",
+  "dieciséis",
+  "diecisiete",
+  "dieciocho",
+  "diecinueve",
+  "veinte",
+  "veintiuno",
+  "veintidós",
+  "veintitrés",
+  "veinticuatro",
+  "veinticinco",
+  "veintiséis",
+  "veintisiete",
+  "veintiocho",
+  "veintinueve",
+];
+const ES_TENS = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+const ES_HUNDREDS = [
+  "",
+  "ciento",
+  "doscientos",
+  "trescientos",
+  "cuatrocientos",
+  "quinientos",
+  "seiscientos",
+  "setecientos",
+  "ochocientos",
+  "novecientos",
+];
+
+/** Spanish cardinal for the countdown range (0..999), used by speech synthesis. */
+export function spanishNumber(n: number): string {
+  const value = Math.max(0, Math.min(999, Math.floor(Number.isFinite(n) ? n : 0)));
+  if (value < 30) return ES_ONES[value];
+  if (value < 100) {
+    const tens = Math.floor(value / 10);
+    const ones = value % 10;
+    return ones === 0 ? ES_TENS[tens] : `${ES_TENS[tens]} y ${ES_ONES[ones]}`;
+  }
+  if (value === 100) return "cien";
+  const hundreds = Math.floor(value / 100);
+  const rest = value % 100;
+  return rest === 0 ? ES_HUNDREDS[hundreds] : `${ES_HUNDREDS[hundreds]} ${spanishNumber(rest)}`;
+}
+
+/**
+ * Natural Spanish sentence for the speech-synthesis path. The shipped clip
+ * bank is a Chinese voice; browsers with a Spanish system voice use this text
+ * instead so the spoken alert is understandable without reading subtitles.
+ */
+export function phraseSpeechEs(names: string[]): string {
+  if (names.length === 0) return "";
+  if (names.length === 1 && names[0] === "ding") return "";
+  const hasAlert = names.includes("alert");
+  const arrive = names.includes("arrive");
+  if (arrive) return hasAlert ? "Alerta sísmica. Llegada de onda S." : "Llegada de onda S.";
+  const value = phraseValue(names);
+  const hasSecond = names.includes("second");
+  if (value === 0) return hasAlert ? "Alerta sísmica." : "";
+  const countText = `${spanishNumber(value)} ${value === 1 ? "segundo" : "segundos"}`;
+  if (hasAlert) return `Alerta sísmica. ${countText.charAt(0).toUpperCase()}${countText.slice(1)}.`;
+  if (hasSecond) return `${countText.charAt(0).toUpperCase()}${countText.slice(1)}.`;
+  return `${countText.charAt(0).toUpperCase()}${countText.slice(1)}`;
 }
 
 export class CountdownPlayer {
@@ -143,6 +230,8 @@ export class CountdownPlayer {
   private phraseNodes: AudioBufferSourceNode[] = [];
   /** delayed visual-caption callbacks tied to scheduled audio start */
   private speakTimers: number[] = [];
+  /** delayed timers for the Spanish speech-synthesis path */
+  private speechTimers: number[] = [];
   volume = 1.0;
   enabled = true;
   /** number of clips decoded and ready */
@@ -150,8 +239,42 @@ export class CountdownPlayer {
 
   /** Load and decode every clip once; safe to call many times. */
   init(): Promise<void> {
+    this.warmVoices();
     if (!this.ready) this.ready = this.load();
     return this.ready;
+  }
+
+  private warmVoices(): void {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.getVoices();
+    } catch {
+      // voice listing may be unavailable before a gesture
+    }
+  }
+
+  /** Prefer the browser's Spanish voice when one is installed. */
+  private spanishVoice(): SpeechSynthesisVoice | null {
+    if (
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined"
+    ) {
+      return null;
+    }
+    let voices: SpeechSynthesisVoice[] = [];
+    try {
+      voices = window.speechSynthesis.getVoices();
+    } catch {
+      return null;
+    }
+    const spanish = voices.filter((voice) => /^es([-_]|$)/i.test(voice.lang));
+    if (spanish.length === 0) return null;
+    return (
+      spanish.find((voice) => /es[-_]VE/i.test(voice.lang)) ??
+      spanish.find((voice) => /es[-_](419|US|MX|CO|EC|PE|CL|AR)/i.test(voice.lang)) ??
+      spanish[0]
+    );
   }
 
   private async load(): Promise<void> {
@@ -212,6 +335,18 @@ export class CountdownPlayer {
       window.clearTimeout(id);
     }
     this.speakTimers = [];
+
+    for (const id of this.speechTimers) {
+      window.clearTimeout(id);
+    }
+    this.speechTimers = [];
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // speech synthesis can be unavailable in restricted webviews
+      }
+    }
     this.busyUntil = 0;
   }
 
@@ -222,10 +357,87 @@ export class CountdownPlayer {
    */
   play(names: string[], whenMs?: number): void {
     if (!this.enabled || names.length === 0) return;
+    const voice = this.spanishVoice();
+    if (voice) {
+      this.scheduleSpeech(names, whenMs, voice);
+      return;
+    }
     this.chain = this.chain
       .then(() => this.init())
       .then(() => this.schedule(names, whenMs))
       .catch(() => undefined);
+  }
+
+  /** Play the short attention tick without loading the Chinese clip bank. */
+  private beepTick(): void {
+    const ctx = this.audioCtx;
+    if (!ctx || !this.enabled) return;
+    if (ctx.state === "suspended") ctx.resume().catch(() => undefined);
+    const at = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, this.volume * 0.16), at + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(at);
+    osc.stop(at + 0.06);
+  }
+
+  /** Spanish system-voice path; falls back to the clip bank on failure. */
+  private scheduleSpeech(names: string[], whenMs: number | undefined, voice: SpeechSynthesisVoice): void {
+    const nowMs = Date.now();
+    let delayMs = 0;
+    if (whenMs !== undefined) {
+      if (nowMs - whenMs > MAX_LATE_MS) {
+        console.debug(`vrem-audio: dropped (late ${Math.round(nowMs - whenMs)} ms) ${phraseSpeechEs(names)}`);
+        return;
+      }
+      delayMs = Math.max(0, whenMs - nowMs);
+    }
+
+    const fire = () => {
+      if (!this.enabled) return;
+      const isTick = names.length === 1 && names[0] === "ding";
+      if (isTick) {
+        this.beepTick();
+        this.onSpeak?.(names);
+        return;
+      }
+      const text = phraseSpeechEs(names);
+      if (!text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.voice = voice;
+        utterance.lang = voice.lang || "es-VE";
+        utterance.volume = Math.max(0, Math.min(1, this.volume));
+        utterance.rate = names.includes("arrive") ? 1.12 : 1.08;
+        utterance.pitch = 1;
+        window.speechSynthesis.speak(utterance);
+        console.debug(`vrem-audio: es "${text}"`);
+        this.onSpeak?.(names);
+      } catch {
+        // If speech synthesis is blocked, reuse the validated clip bank.
+        this.chain = this.chain
+          .then(() => this.init())
+          .then(() => this.schedule(names, whenMs))
+          .catch(() => undefined);
+      }
+    };
+
+    if (delayMs <= 35) {
+      fire();
+    } else {
+      const timerId = window.setTimeout(() => {
+        this.speechTimers = this.speechTimers.filter((id) => id !== timerId);
+        fire();
+      }, delayMs);
+      this.speechTimers.push(timerId);
+    }
   }
 
   /**

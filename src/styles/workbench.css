@@ -3971,3 +3971,11 @@
     animation: none !important;
   }
 }
+
+.inspector-action-btn.is-link {
+  grid-column: 1 / -1;
+}
+
+.inspector-action-btn.is-link {
+  grid-column: 1 / -1;
+}

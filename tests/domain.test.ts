@@ -14,7 +14,7 @@ import {
   mmiToIndex,
 } from "../src/domain/mmi.ts";
 import { circlePolygon, destination, gcdKm, magColor, wrapLon } from "../src/lib/geo.ts";
-import { longParts, partsOf, phraseGlossEs } from "../src/lib/spoken.ts";
+import { longParts, partsOf, phraseGlossEs, phraseSpeechEs, spanishNumber } from "../src/lib/spoken.ts";
 
 describe("spoken countdown", () => {
   it("maps single digits, ten, and arrival cue", () => {
@@ -56,6 +56,23 @@ describe("spoken countdown", () => {
     assert.equal(phraseGlossEs(["2xx", "0", "5", "second"]), "205 segundos");
     assert.equal(phraseGlossEs(["4x", "x5", "second"]), "45 segundos");
     assert.equal(phraseGlossEs(["alert", "10"]), "Alerta · 10 s");
+  });
+
+  it("builds natural Spanish speech phrases for system voices", () => {
+    assert.equal(spanishNumber(0), "cero");
+    assert.equal(spanishNumber(15), "quince");
+    assert.equal(spanishNumber(21), "veintiuno");
+    assert.equal(spanishNumber(45), "cuarenta y cinco");
+    assert.equal(spanishNumber(100), "cien");
+    assert.equal(spanishNumber(105), "ciento cinco");
+    assert.equal(spanishNumber(130), "ciento treinta");
+    assert.equal(spanishNumber(299), "doscientos noventa y nueve");
+    assert.equal(phraseSpeechEs(["ding"]), "");
+    assert.equal(phraseSpeechEs(["arrive"]), "Llegada de onda S.");
+    assert.equal(phraseSpeechEs(["alert", "arrive"]), "Alerta sísmica. Llegada de onda S.");
+    assert.equal(phraseSpeechEs(["4x", "x5", "second"]), "Cuarenta y cinco segundos.");
+    assert.equal(phraseSpeechEs(["alert", "1xx", "3x", "x0", "second"]), "Alerta sísmica. Ciento treinta segundos.");
+    assert.equal(phraseSpeechEs(["alert", "10"]), "Alerta sísmica. Diez segundos.");
   });
 });
 

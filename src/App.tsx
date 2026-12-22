@@ -1,4 +1,4 @@
-﻿import { useMemo, useRef, useState } from "react";
+﻿import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AlertCard } from "@/components/AlertCard";
 import { CommandPalette, type CommandAction } from "@/components/CommandPalette";
@@ -59,6 +59,7 @@ import { quakeId, sortLiveQuakes } from "@/lib/quakeStore";
 import type { RegionMap } from "@/lib/regionMap";
 import { CountdownPlayer } from "@/lib/spoken";
 import type { Quake, StationTuple } from "@/lib/status";
+import { loadWorkspacePrefs, readEventHash, saveWorkspacePrefs, syncEventHash } from "@/lib/workspacePrefs";
 import type { CinemaFocus } from "@/lib/uiTypes";
 import "@/styles/index.css";
 
@@ -68,26 +69,34 @@ export default function App() {
   const { settings, setSettings, loaded, drafts } = useSettingsStore();
   const { capitals, regionCenters } = useStaticGeoData();
 
+  const [workspace] = useState(loadWorkspacePrefs);
+  const [initialHashEvent] = useState(readEventHash);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [pickingHome, setPickingHome] = useState(false);
-  const [selectedQuakeId, setSelectedQuakeId] = useState<string | null>(null);
+  const [selectedQuakeId, setSelectedQuakeId] = useState<string | null>(initialHashEvent);
   const [selectedStationCode, setSelectedStationCode] = useState<string | null>(null);
   const [quakeScope, setQuakeScope] = useState<EventScope>("all");
   const [minMagFilter, setMinMagFilter] = useState<number>(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<EventSort>("time");
   const [swarmOnly, setSwarmOnly] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
-  const [panelTab, setPanelTab] = useState<"events" | "stations">("events");
-  const [inspectorOpen, setInspectorOpen] = useState(() =>
-    typeof window === "undefined" ? true : window.innerWidth >= 1360,
+  const [panelOpen, setPanelOpen] = useState(workspace.panelOpen);
+  const [panelTab, setPanelTab] = useState<"events" | "stations">(workspace.panelTab);
+  const [inspectorOpen, setInspectorOpen] = useState(
+    () =>
+      Boolean(initialHashEvent) ||
+      (workspace.inspectorOpen && (typeof window === "undefined" ? true : window.innerWidth >= 1360)),
   );
   const [commandOpen, setCommandOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [dockTab, setDockTab] = useState<DockTab>("timeline");
-  const [showLegend, setShowLegend] = useState(true);
+  const [dockTab, setDockTab] = useState<DockTab>(initialHashEvent ? "replay" : "timeline");
+  const [showLegend, setShowLegend] = useState(workspace.showLegend);
   const [liveCardIdx, setLiveCardIdx] = useState(0);
+
+  useEffect(() => {
+    saveWorkspacePrefs({ panelOpen, inspectorOpen, panelTab, showLegend });
+  }, [panelOpen, inspectorOpen, panelTab, showLegend]);
 
   const [drill, setDrill] = useState<Quake | null>(null);
   const [drillPartner, setDrillPartner] = useState<Quake | null>(null);
@@ -109,6 +118,7 @@ export default function App() {
   const spokenRef = useRef<SpokenState>({ quake: "", announced: false, arrived: false, lastSec: -1 });
   const lastCinemaFocusRef = useRef<CinemaFocus | null>(null);
   const wasInActionRef = useRef(false);
+  const deepLinkPendingRef = useRef(Boolean(initialHashEvent));
 
   // --- settings, discovery and polling --------------------------------------
   const discovery = useProxyDiscovery({ setSettings, setDraftServer: drafts.setDraftServer, setError });
@@ -249,12 +259,14 @@ export default function App() {
       setInspectorOpen(true);
       setDockTab("replay");
       setCinemaPausedUntil(Date.now() + 25_000);
+      syncEventHash(id);
     },
     onSelectStation: (code) => {
       setSelectedStationCode(code);
       setSelectedQuakeId(null);
       setPanelTab("stations");
       setInspectorOpen(true);
+      syncEventHash(null);
     },
     onPickHome: (lat, lon) => {
       setSettings((prev) => ({ ...prev, homeLat: lat, homeLon: lon }));
@@ -294,6 +306,13 @@ export default function App() {
     mapRef,
   });
 
+  // Open an `#event=` deep link once its data arrives and the map is ready.
+  useEffect(() => {
+    if (!deepLinkPendingRef.current || !mapEngine.mapReady || !selectedQuake) return;
+    deepLinkPendingRef.current = false;
+    mapRef.current?.focusPoint(selectedQuake.lat, selectedQuake.lon);
+  }, [mapEngine.mapReady, selectedQuake]);
+
   // --- camera director, drill and audio -------------------------------------
   const cinema = useCinematicDirector({
     mapReady: mapEngine.mapReady,
@@ -329,6 +348,7 @@ export default function App() {
       setSelectedQuakeId(null);
       setSelectedStationCode(null);
       setDockTab("timeline");
+      syncEventHash(null);
     },
   });
   useSpokenAnnouncer({ playerRef, setSpokenText, setSpokenGloss });
@@ -369,6 +389,7 @@ export default function App() {
     setSelectedQuakeId(null);
     setSelectedStationCode(null);
     setDockTab("timeline");
+    syncEventHash(null);
   };
 
   const selectQuake = (q: Quake, id: string) => {
@@ -378,6 +399,7 @@ export default function App() {
     setDockTab("replay");
     setCinemaPausedUntil(Date.now() + 25_000);
     mapRef.current?.focusPoint(q.lat, q.lon);
+    syncEventHash(id);
   };
 
   const selectStationFromPanel = (code: string, lat: number, lon: number) => {
@@ -387,6 +409,7 @@ export default function App() {
     setDockTab("timeline");
     setCinemaPausedUntil(Date.now() + 25_000);
     mapRef.current?.focusStation(lat, lon);
+    syncEventHash(null);
   };
 
   const handlePlayReplay = () => {
@@ -820,6 +843,7 @@ export default function App() {
             onClearSelection={() => {
               setSelectedQuakeId(null);
               setDockTab("timeline");
+              syncEventHash(null);
             }}
             onClearStation={() => setSelectedStationCode(null)}
             onFocusQuake={() => {

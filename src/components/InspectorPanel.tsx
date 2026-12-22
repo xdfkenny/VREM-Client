@@ -113,7 +113,7 @@ export function InspectorPanel({
   onSelectEvent,
   onOpenSettings,
 }: Props) {
-  const [copied, setCopied] = useState<"event" | "station" | null>(null);
+  const [copied, setCopied] = useState<"event" | "station" | "link" | null>(null);
   const copyTimer = useRef<number | undefined>(undefined);
 
   const recentStats = useMemo(() => {
@@ -147,7 +147,7 @@ export function InspectorPanel({
   const topSwarm = swarms[0] ?? null;
   const coveragePct = stationSummary.total > 0 ? Math.round((stationSummary.withData / stationSummary.total) * 100) : 0;
 
-  const flashCopied = (kind: "event" | "station") => {
+  const flashCopied = (kind: "event" | "station" | "link") => {
     setCopied(kind);
     if (copyTimer.current !== undefined) window.clearTimeout(copyTimer.current);
     copyTimer.current = window.setTimeout(() => setCopied(null), 1800);
@@ -177,6 +177,13 @@ export function InspectorPanel({
       .catch(() => undefined);
   };
 
+  const handleCopyLink = () => {
+    if (!selectedQuake) return;
+    copyToClipboard(window.location.href)
+      .then(() => flashCopied("link"))
+      .catch(() => undefined);
+  };
+
   const title = selectedStation ? "Estación" : selectedQuake ? "Evento sísmico" : "Resumen operativo";
 
   return (
@@ -190,8 +197,8 @@ export function InspectorPanel({
           type="button"
           className="ghost icon-btn inspector-close"
           onClick={onClose}
-          title="Ocultar inspector (I)"
-          aria-label="Ocultar inspector"
+          title="Cerrar inspector (I)"
+          aria-label="Cerrar inspector"
         >
           <IconClose />
         </button>
@@ -432,6 +439,10 @@ export function InspectorPanel({
               <button type="button" className="ghost inspector-action-btn" onClick={handleCopyEvent}>
                 {copied === "event" ? <IconCheck /> : <IconCopy />}
                 <span>{copied === "event" ? "Copiado" : "Copiar ficha"}</span>
+              </button>
+              <button type="button" className="ghost inspector-action-btn is-link" onClick={handleCopyLink}>
+                {copied === "link" ? <IconCheck /> : <IconCopy />}
+                <span>{copied === "link" ? "Enlace copiado" : "Copiar enlace del evento"}</span>
               </button>
             </div>
           </div>
