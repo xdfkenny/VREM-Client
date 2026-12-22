@@ -1,6 +1,6 @@
 [package]
 name = "gq-client"
-version = "0.1.1"
+version = "0.2.0"
 description = "VREM EEW — Tauri client for the gqproxy GlobalQuake v15 feed"
 authors = ["xdfke"]
 edition = "2024"
