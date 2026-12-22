@@ -3375,6 +3375,24 @@
   box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
 }
 
+.pwa-install {
+  top: 68px;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  z-index: 65;
+  padding: 7px 14px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+.app:has(.alert-card) .pwa-install {
+  display: none;
+}
+
 /* --------------------------------------------------------------- responsive */
 
 @media (max-width: 1460px) {
@@ -3796,6 +3814,12 @@
 
   .layer-toggle-text small {
     display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .pwa-install {
+    top: 142px;
   }
 }
 
