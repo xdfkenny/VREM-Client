@@ -12,10 +12,10 @@
  * skipped the PGV branch above shindo 4.5, so on strong events the countdown
  * and the map gave different answers for the same earthquake.
  */
-import timeJson from "@/data/time.json";
+import timeJson from "../data/time.json" with { type: "json" };
 
-import { estimateShaking, greatCircleKm } from "./shaking";
-import { intensityFloatToInt as intensity_float_to_int } from "./utils";
+import { estimateShaking, greatCircleKm } from "./shaking.ts";
+import { intensityFloatToInt as intensity_float_to_int } from "./utils.ts";
 
 interface TimeTableRow {
   P: number;

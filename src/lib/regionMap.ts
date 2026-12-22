@@ -13,7 +13,8 @@ import type { PMTiles as PmtilesArchive, Protocol as PmtilesProtocol } from "pmt
 
 import { waveTimeByDistance } from "@/domain/countdown";
 import type { HexCell } from "@/domain/hexShake";
-import { circlePolygon, gcdKm, wrapLon } from "./geo";
+import { circlePolygon, gcdKm, magColor, wrapLon } from "./geo";
+import { mapTheme, type MapTheme } from "./mapThemes";
 import type { StationTuple } from "./status";
 
 /**
@@ -51,12 +52,9 @@ function ensureMapLibs(): Promise<void> {
   return libsPromise;
 }
 
-const SEA = "#0C0E13";
-const LAND = "#151821";
-const STATE_LINE = "#252A36";
-const COUNTRY_LINE = "#3F4B5E";
+const INITIAL_PALETTE = mapTheme("abyss");
 const ARCHIVE_KEY = "regions";
-const WORLD_VIEW = { center: [-66.885, 14] as [number, number], zoom: 2.0 };
+const WORLD_VIEW = { center: [-66.6, 9.8] as [number, number], zoom: 3.65 };
 const HOME_ZOOM = 5.4;
 type MMap = MaplibreTypes.Map;
 const MAX_TILE_ZOOM = 9;
@@ -95,6 +93,7 @@ export interface MapQuake {
   active?: boolean;
   drill?: boolean;
   selected?: boolean;
+  archived?: boolean;
 }
 
 export interface WaveRingSpec {
@@ -112,6 +111,8 @@ export interface StationWaveGate {
   depthKm: number;
   originMs: number;
   maxKm: number;
+  /** Explicit playback elapsed seconds (replay mode); live mode uses Date.now(). */
+  elapsedSec?: number;
 }
 
 /** Nested MMI bands for one quake's modelled felt area. */
@@ -247,7 +248,7 @@ function registerStationTriangles(map: MMap): void {
 }
 
 function quakeSignature(q: MapQuake): string {
-  return `${q.lat.toFixed(4)}|${q.lon.toFixed(4)}|${q.magnitude.toFixed(2)}|${!!q.active}|${!!q.drill}|${!!q.selected}|${q.title}|${q.detail}|${q.subdetail ?? ""}`;
+  return `${q.lat.toFixed(4)}|${q.lon.toFixed(4)}|${q.magnitude.toFixed(2)}|${!!q.active}|${!!q.drill}|${!!q.selected}|${!!q.archived}|${q.title}|${q.detail}|${q.subdetail ?? ""}`;
 }
 
 function applyQuakeElement(el: HTMLElement, q: MapQuake): void {
@@ -256,8 +257,22 @@ function applyQuakeElement(el: HTMLElement, q: MapQuake): void {
     "quake-dot" +
     (q.active ? " quake-dot-active" : "") +
     (q.drill ? " quake-dot-drill" : "") +
+    (q.archived ? " quake-dot-archived" : "") +
     (q.selected ? " quake-dot-selected" : "");
   el.textContent = "";
+
+  if (q.archived) {
+    const dot = document.createElement("span");
+    dot.className = "archive-pin-dot";
+    dot.style.background = q.drill ? "#a78bfa" : magColor(q.magnitude);
+    const ring = document.createElement("span");
+    ring.className = "archive-pin-ring";
+    const label = document.createElement("span");
+    label.className = "epicenter-mag-pill archive-mag-pill";
+    label.textContent = `M ${q.magnitude.toFixed(1)}`;
+    el.append(ring, dot, label);
+    return;
+  }
 
   const svgNs = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(svgNs, "svg");
@@ -312,29 +327,6 @@ function applyQuakeElement(el: HTMLElement, q: MapQuake): void {
   el.appendChild(label);
 }
 
-function buildPopupNode(q: MapQuake): HTMLElement {
-  const wrap = document.createElement("div");
-  wrap.className = "map-popup";
-
-  const titleEl = document.createElement("div");
-  titleEl.className = "map-popup-title";
-  titleEl.textContent = q.title;
-  wrap.appendChild(titleEl);
-
-  const detailEl = document.createElement("div");
-  detailEl.className = "map-popup-detail";
-  detailEl.textContent = q.detail;
-  wrap.appendChild(detailEl);
-
-  if (q.subdetail) {
-    const subEl = document.createElement("div");
-    subEl.className = "map-popup-sub";
-    subEl.textContent = q.subdetail;
-    wrap.appendChild(subEl);
-  }
-  return wrap;
-}
-
 export class RegionMap {
   private map: MMap;
   private quakeMarkers = new Map<string, MaplibreTypes.Marker>();
@@ -348,9 +340,11 @@ export class RegionMap {
   private stationGateSec = -1;
   private hoveredId: string | number | null = null;
   private pickMode = false;
+  private currentTheme: MapTheme = "abyss";
   onHover: ((info: HoverRegion | null) => void) | null = null;
   onStationHover: ((info: StationHover | null) => void) | null = null;
   onSelectQuake: ((id: string) => void) | null = null;
+  onSelectStation: ((code: string) => void) | null = null;
   onPickHome: ((lat: number, lon: number) => void) | null = null;
   onUserCameraMove: (() => void) | null = null;
 
@@ -375,16 +369,17 @@ export class RegionMap {
         intensity: { type: "geojson", data: emptyCollection() },
         hex: { type: "geojson", data: emptyCollection() },
         waves: { type: "geojson", data: emptyCollection() },
+        stationFocus: { type: "geojson", data: emptyCollection() },
       },
       layers: [
-        { id: "sea", type: "background", paint: { "background-color": SEA } },
+        { id: "sea", type: "background", paint: { "background-color": INITIAL_PALETTE.sea } },
         {
           id: "land",
           type: "fill",
           source: "regions",
           "source-layer": "a",
           paint: {
-            "fill-color": LAND,
+            "fill-color": INITIAL_PALETTE.land,
             "fill-opacity": 1,
           },
         },
@@ -436,7 +431,7 @@ export class RegionMap {
           "source-layer": "a",
           layout: { "line-join": "round", "line-cap": "round" },
           paint: {
-            "line-color": STATE_LINE,
+            "line-color": INITIAL_PALETTE.stateLine,
             "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.25, 5, 0.55, 9, 1.15],
           },
         },
@@ -447,7 +442,7 @@ export class RegionMap {
           "source-layer": "c",
           layout: { "line-join": "round", "line-cap": "round" },
           paint: {
-            "line-color": COUNTRY_LINE,
+            "line-color": INITIAL_PALETTE.countryLine,
             "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.65, 5, 1.15, 9, 1.9],
           },
         },
@@ -458,7 +453,7 @@ export class RegionMap {
           "source-layer": "a",
           layout: { "line-join": "round", "line-cap": "round" },
           paint: {
-            "line-color": "#93c5fd",
+            "line-color": INITIAL_PALETTE.hover,
             "line-width": 1.6,
             "line-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.8, 0],
           },
@@ -469,7 +464,7 @@ export class RegionMap {
           source: "capitals",
           paint: {
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 0.7, 7, 2.2],
-            "circle-color": "#8fa1b5",
+            "circle-color": INITIAL_PALETTE.capital,
             "circle-opacity": 0.6,
           },
         },
@@ -487,9 +482,9 @@ export class RegionMap {
           source: "stations",
           filter: ["==", ["get", "eventMode"], true],
           paint: {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 1.5, 5, 6, 10, 10, 14],
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 1.5, 4, 6, 8.5, 10, 12],
             "circle-color": "rgba(0,0,0,0)",
-            "circle-stroke-width": 1.7,
+            "circle-stroke-width": 1.5,
             "circle-stroke-color": [
               "match",
               ["get", "lvl"],
@@ -523,13 +518,26 @@ export class RegionMap {
               ["linear"],
               ["zoom"],
               1.5,
-              ["match", ["get", "lvl"], 0, 0.44, 1, 0.58, 2, 0.78, 3, 0.94, 4, 1.1, 1.26],
+              ["match", ["get", "lvl"], 0, 0.34, 1, 0.46, 2, 0.6, 3, 0.72, 4, 0.84, 0.96],
               6.0,
-              ["match", ["get", "lvl"], 0, 0.68, 1, 0.9, 2, 1.14, 3, 1.3, 4, 1.48, 1.68],
+              ["match", ["get", "lvl"], 0, 0.55, 1, 0.72, 2, 0.9, 3, 1.05, 4, 1.22, 1.4],
             ],
           },
           paint: {
             "icon-opacity": ["match", ["get", "lvl"], 0, 0.48, 1, 0.9, 0.98],
+          },
+        },
+        {
+          // Selected station halo: a crisp ring independent of the station symbol.
+          id: "station-focus",
+          type: "circle",
+          source: "stationFocus",
+          paint: {
+            "circle-radius": 14,
+            "circle-color": "rgba(0,0,0,0)",
+            "circle-stroke-width": 2,
+            "circle-stroke-color": "#7dd3fc",
+            "circle-stroke-opacity": 0.9,
           },
         },
         {
@@ -606,12 +614,16 @@ export class RegionMap {
       minZoom: 1.1,
       maxZoom: 14,
       attributionControl: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
     });
     map.addControl(
       new maplibregl.AttributionControl({ compact: true, customAttribution: MAP_ATTRIBUTION }),
       "bottom-right",
     );
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "bottom-right");
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 96, unit: "metric" }), "bottom-left");
 
     const region = new RegionMap(map);
 
@@ -651,6 +663,12 @@ export class RegionMap {
     map.on("mouseleave", "stations-layer", () => {
       map.getCanvas().style.cursor = region.pickMode ? "crosshair" : "";
       region.onStationHover?.(null);
+    });
+
+    map.on("click", "stations-layer", (e: MaplibreTypes.MapLayerMouseEvent) => {
+      if (region.pickMode) return;
+      const code = String(e.features?.[0]?.properties?.code ?? "");
+      if (code) region.onSelectStation?.(code);
     });
 
     map.on("mousemove", "land", (e: MaplibreTypes.MapLayerMouseEvent) => {
@@ -698,6 +716,15 @@ export class RegionMap {
       });
       map.once("error", (e: MaplibreTypes.ErrorEvent) => reject(new Error(e.error?.message ?? "map error")));
     });
+    // MapLibre expands compact attribution on narrow maps; collapse it once
+    // the control has finished mounting so the info button never covers the map.
+    const collapseAttribution = () => {
+      const attribEl = container.querySelector(".maplibregl-ctrl-attrib");
+      attribEl?.classList.remove("maplibregl-compact-show");
+      attribEl?.removeAttribute("open");
+    };
+    collapseAttribution();
+    map.once("idle", collapseAttribution);
     return region;
   }
 
@@ -727,6 +754,53 @@ export class RegionMap {
     }
   }
 
+  /** Swap basemap colours without recreating the MapLibre instance. */
+  setTheme(theme: MapTheme): void {
+    if (theme === this.currentTheme) return;
+    const palette = mapTheme(theme);
+    this.currentTheme = theme;
+    this.map.setPaintProperty("sea", "background-color", palette.sea);
+    this.map.setPaintProperty("land", "fill-color", palette.land);
+    this.map.setPaintProperty("states", "line-color", palette.stateLine);
+    this.map.setPaintProperty("countries", "line-color", palette.countryLine);
+    this.map.setPaintProperty("capitals", "circle-color", palette.capital);
+    this.map.setPaintProperty("state-hover", "line-color", palette.hover);
+  }
+
+  /** Highlight a station picked from the map or the station panel. */
+  setStationFocus(point: { lat: number; lon: number } | null): void {
+    (this.map.getSource("stationFocus") as MaplibreTypes.GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: point
+        ? [
+            {
+              type: "Feature",
+              properties: {},
+              geometry: { type: "Point", coordinates: [wrapLon(point.lon), point.lat] },
+            },
+          ]
+        : [],
+    });
+  }
+
+  /** Fly to a station and highlight it. */
+  focusStation(lat: number, lon: number): void {
+    this.setStationFocus({ lat, lon });
+    this.map.flyTo({ center: [wrapLon(lon), lat], zoom: Math.max(this.map.getZoom(), 6.4), duration: 900 });
+  }
+
+  /** Frame a set of coordinates (e.g. the events visible in the list). */
+  fitPoints(points: Array<{ lat: number; lon: number }>): void {
+    if (points.length === 0) return;
+    if (points.length === 1) {
+      this.map.flyTo({ center: [wrapLon(points[0].lon), points[0].lat], zoom: 6, duration: 900 });
+      return;
+    }
+    const bounds = new maplibregl.LngLatBounds();
+    for (const p of points) bounds.extend([wrapLon(p.lon), p.lat]);
+    this.map.fitBounds(bounds, { padding: { top: 70, right: 70, bottom: 160, left: 70 }, maxZoom: 7, duration: 1100 });
+  }
+
   /** Smoothly fly back to the configured home marker. */
   recenterHome(lat: number, lon: number): void {
     this.map.flyTo({ center: [lon, lat], zoom: HOME_ZOOM, duration: 1000 });
@@ -752,12 +826,12 @@ export class RegionMap {
     if (!src || !this.stationVisible) return;
 
     const gate = this.stationGate;
-    const now = Date.now();
+    const elapsedMs = gate ? this.gateElapsedSec(gate) * 1000 : 0;
     const features: GeoJSON.Feature[] = new Array(this.stationTuples.length);
     for (let i = 0; i < this.stationTuples.length; i++) {
       const [lon, lat, ratio, flags, code] = this.stationTuples[i];
       const hasData = (flags & 2) !== 0;
-      const ahead = gate ? this.stationAheadOfWave(lat, lon, gate, now) : false;
+      const ahead = gate ? this.stationAheadOfWave(lat, lon, gate, elapsedMs) : false;
       features[i] = {
         type: "Feature",
         properties: {
@@ -776,16 +850,21 @@ export class RegionMap {
     src.setData({ type: "FeatureCollection", features });
   }
 
-  private stationAheadOfWave(lat: number, lon: number, gate: StationWaveGate, nowMs: number): boolean {
+  private gateElapsedSec(gate: StationWaveGate): number {
+    if (typeof gate.elapsedSec === "number" && Number.isFinite(gate.elapsedSec)) return gate.elapsedSec;
+    return (Date.now() - gate.originMs) / 1000;
+  }
+
+  private stationAheadOfWave(lat: number, lon: number, gate: StationWaveGate, elapsedMs: number): boolean {
     const distKm = gcdKm(gate.lat, gate.lon, lat, lon);
     if (distKm > gate.maxKm) return false;
-    return (nowMs - gate.originMs) / 1000 < waveTimeByDistance(gate.depthKm, distKm, "S");
+    return elapsedMs / 1000 < waveTimeByDistance(gate.depthKm, distKm, "S");
   }
 
   /** Move the S-wave gate; rebuilds at most once per second while it travels. */
   setStationWaveGate(gate: StationWaveGate | null): void {
     const sig = gate ? `${gate.lat}|${gate.lon}|${gate.depthKm}|${gate.originMs}|${gate.maxKm}` : "";
-    const sec = gate ? Math.floor((Date.now() - gate.originMs) / 1000) : -1;
+    const sec = gate ? Math.floor(this.gateElapsedSec(gate)) : -1;
     if (sig === this.stationGateSig && sec === this.stationGateSec) return;
     this.stationGateSig = sig;
     this.stationGateSec = sec;
@@ -923,13 +1002,13 @@ export class RegionMap {
         if (this.quakeSigs.get(q.id) !== sig) {
           const inner = existing.getElement().firstElementChild as HTMLElement | null;
           if (inner) applyQuakeElement(inner, q);
-          existing.getPopup()?.setDOMContent(buildPopupNode(q));
           this.quakeSigs.set(q.id, sig);
         }
         continue;
       }
 
       // MapLibre owns the root element; className rewrites only touch the inner child.
+      // Selection opens the inspector panel, so no extra map popup is needed.
       const el = document.createElement("div");
       const inner = document.createElement("div");
       el.appendChild(inner);
@@ -938,11 +1017,7 @@ export class RegionMap {
         this.onSelectQuake?.(q.id);
       });
 
-      const popup = new maplibregl.Popup({ offset: 14, closeButton: false }).setDOMContent(buildPopupNode(q));
-      const marker = new maplibregl.Marker({ element: el, anchor: "center" })
-        .setLngLat(lngLat)
-        .setPopup(popup)
-        .addTo(this.map);
+      const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat(lngLat).addTo(this.map);
       this.quakeMarkers.set(q.id, marker);
       this.quakeSigs.set(q.id, sig);
     }
@@ -977,20 +1052,13 @@ export class RegionMap {
     });
   }
 
-  /** Focus a single earthquake point and open its popup if present. */
-  focusPoint(lat: number, lon: number, id?: string): void {
+  /** Focus a single earthquake point. */
+  focusPoint(lat: number, lon: number): void {
     this.map.flyTo({
       center: [wrapLon(lon), lat],
       zoom: Math.max(this.map.getZoom(), 5.8),
       duration: 900,
     });
-    if (id) {
-      const marker = this.quakeMarkers.get(id);
-      const popup = marker?.getPopup();
-      if (marker && popup && !popup.isOpen()) {
-        marker.togglePopup();
-      }
-    }
   }
 
   destroy(): void {

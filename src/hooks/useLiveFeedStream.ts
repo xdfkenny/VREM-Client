@@ -45,7 +45,12 @@ export function useLiveFeedStream({
             stationsRevRef.current = feed.stations_rev;
             mapRef.current?.setStations(stationsRef.current, showStations);
           }
-          setLiveFeed(feed);
+          setLiveFeed((prev) => {
+            if (feed.stations || !prev?.stations) return feed;
+            // The proxy omits stations when stations_rev has not changed; keep
+            // the last decoded snapshot so panels do not flicker empty.
+            return { ...feed, stations: prev.stations, stations_rev: feed.stations_rev || prev.stations_rev };
+          });
           if (feed.connected) {
             setLastFeedAt(Date.now());
           }

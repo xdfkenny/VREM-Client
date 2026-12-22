@@ -27,6 +27,8 @@ interface Args {
   lastCinemaFocusRef: RefObject<CinemaFocus | null>;
   setSpokenText: Dispatch<SetStateAction<string>>;
   setSpokenGloss: Dispatch<SetStateAction<string>>;
+  /** Called before starting so manual selections/replay release the map. */
+  beforeStart?: () => void;
 }
 
 export interface DrillDemo {
@@ -48,8 +50,10 @@ export function useDrillDemo({
   lastCinemaFocusRef,
   setSpokenText,
   setSpokenGloss,
+  beforeStart,
 }: Args): DrillDemo {
   const startDrill = useCallback(() => {
+    beforeStart?.();
     const spec = makeVenezuelaDoublet({ lat: homeLat, lon: homeLon });
     console.log(
       `vrem-drill: doublet M${spec.primary.magnitude} La Guaira + M${spec.partner.magnitude} San Felipe, primary ${spec.distanceKm.toFixed(0)} km / S ~${spec.sTravelSec.toFixed(0)} s`,
@@ -73,6 +77,7 @@ export function useDrillDemo({
     setSpokenGloss,
     setDrill,
     setDrillPartner,
+    beforeStart,
   ]);
 
   const stopDrill = useCallback(() => {

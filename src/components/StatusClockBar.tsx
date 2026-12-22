@@ -1,3 +1,4 @@
+import { IconHelp } from "@/components/icons";
 import { formatAgeEs, formatClock24 } from "@/lib/format";
 
 interface Props {
@@ -10,9 +11,10 @@ interface Props {
   liveConnected: boolean;
   cinematicMode: boolean;
   cinemaTargetLabel: string | null;
+  onOpenHelp: () => void;
 }
 
-/** Bottom-right clock bar: local time, HTTP / GQ lights and data freshness. */
+/** Compact telemetry strip in the operations panel footer. */
 export function StatusClockBar({
   nowMs,
   httpAgeSec,
@@ -23,13 +25,13 @@ export function StatusClockBar({
   liveConnected,
   cinematicMode,
   cinemaTargetLabel,
+  onOpenHelp,
 }: Props) {
+  const stateClass = error ? "is-off" : liveConnected || (lastStatusAt && !isStale) ? "is-on" : "is-idle";
   return (
-    <div className="status-clock-bar" title="Hora local y estado de telemetría">
+    <div className="status-clock-bar is-panel" title="Hora local y estado de telemetría">
       <span className="clock-24h">{formatClock24(nowMs)}</span>
-      <span
-        className={`status-state ${error ? "is-off" : liveConnected || (lastStatusAt && !isStale) ? "is-on" : "is-idle"}`}
-      >
+      <span className={`status-state ${stateClass}`}>
         <span className="status-pulse" aria-hidden="true" />
         {error ? "Reconectando" : liveConnected ? "En vivo" : lastStatusAt && !isStale ? "En línea" : "Conectando"}
       </span>
@@ -41,7 +43,7 @@ export function StatusClockBar({
             ? "HTTP sin respuesta aún"
             : error
               ? `HTTP sin conexión (${error})`
-              : `HTTP en vivo · ${formatAgeEs(httpAgeSec)}`
+              : `HTTP en vivo · ${formatAgeEs(httpAgeSec)}${freshnessSec !== null ? ` · dato ${formatAgeEs(freshnessSec)}` : ""}`
         }
       >
         <span
@@ -56,12 +58,20 @@ export function StatusClockBar({
         <span className={`status-light ${liveConnected ? "is-live" : "is-down"}`} />
         <span>GQ</span>
       </span>
-      {freshnessSec !== null && <span className="freshness-txt">{formatAgeEs(freshnessSec)}</span>}
       {cinematicMode && cinemaTargetLabel && (
-        <span className="cinema-hud-tag" title="Enfoque actual del modo cinemático">
+        <span className="cinema-hud-tag panel-cinema-tag" title={`Cinemático: ${cinemaTargetLabel}`}>
           {cinemaTargetLabel}
         </span>
       )}
+      <button
+        type="button"
+        className="panel-help-btn"
+        onClick={onOpenHelp}
+        title="Atajos de teclado y ayuda (?)"
+        aria-label="Atajos de teclado y ayuda"
+      >
+        <IconHelp />
+      </button>
     </div>
   );
 }

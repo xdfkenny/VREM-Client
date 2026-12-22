@@ -15,18 +15,61 @@ interface Args {
   liveQuakes: Quake[];
   /** Quake currently shown in the big card; its wave gates the station colours. */
   primaryQuake: Quake | null;
+  /** Selected event (archive or live): drives the map footprint and replay layers. */
+  selectedQuake: Quake | null;
+  /** Playback elapsed seconds for the selected event; null when nothing is selected. */
+  replayElapsedSec: number | null;
+  showWaves: boolean;
+  showIntensity: boolean;
   regionCenters: RegionCenter[];
   /** 10 Hz animation tick. */
   clock: number;
   mapRef: RefObject<RegionMap | null>;
 }
 
-/** TREM choropleth, modelled MMI bands, station wave gate and P/S wavefronts. */
-export function useMapLayers({ mapReady, liveQuakes, primaryQuake, regionCenters, clock, mapRef }: Args): void {
+/** Fade a P/S ring out once it leaves the modelled felt area. */
+function waveAlpha(radiusKm: number, feltR: number, outerR: number): number {
+  if (radiusKm <= 0 || radiusKm >= outerR) return 0;
+  if (radiusKm <= feltR) return 1;
+  return 1 - (radiusKm - feltR) / (outerR - feltR);
+}
+
+/** Build P/S ring specs for one quake at a given elapsed time. */
+function ringsForQuake(eq: Quake, elapsedSec: number): WaveRingSpec[] {
+  const depth = Math.max(eq.depth || 10, 1);
+  const feltR = visualWaveRadiusKm({ lat: eq.lat, lon: eq.lon, depth, mag: eq.magnitude });
+  const outerR = feltR + Math.max(200, eq.magnitude * 40);
+  const pR = radiusForTravel(depth, elapsedSec, "P", 2500);
+  const sR = radiusForTravel(depth, elapsedSec, "S", 2500);
+  const out: WaveRingSpec[] = [];
+  const pA = waveAlpha(pR, feltR, outerR);
+  const sA = waveAlpha(sR, feltR, outerR);
+  if (pA > 0.01) out.push({ lat: eq.lat, lon: eq.lon, wave: "P", radiusKm: pR, alpha: pA });
+  if (sA > 0.01) out.push({ lat: eq.lat, lon: eq.lon, wave: "S", radiusKm: sR, alpha: sA });
+  return out;
+}
+
+/** Choropleth, modelled intensity field, station wave gate and P/S wavefronts. */
+export function useMapLayers({
+  mapReady,
+  liveQuakes,
+  primaryQuake,
+  selectedQuake,
+  replayElapsedSec,
+  showWaves,
+  showIntensity,
+  regionCenters,
+  clock,
+  mapRef,
+}: Args): void {
+  // Selecting an event isolates its footprint so the map and the inspector
+  // always describe the same earthquake.
+  const mappedQuakes = useMemo(() => (selectedQuake ? [selectedQuake] : liveQuakes), [selectedQuake, liveQuakes]);
+
   const regionStyles = useMemo(() => {
-    if (liveQuakes.length === 0 || regionCenters.length === 0) return null;
+    if (!showIntensity || mappedQuakes.length === 0 || regionCenters.length === 0) return null;
     const best = new Map<string, { shindo: number; style: RegionStyle & { label?: string } }>();
-    for (const eq of liveQuakes) {
+    for (const eq of mappedQuakes) {
       // Small events must not paint a whole region: they use the hex shakemap.
       if (eq.magnitude < SMALL_QUAKE_MAG) continue;
       const depth = Math.max(eq.depth || 10, 1);
@@ -82,83 +125,73 @@ export function useMapLayers({ mapReady, liveQuakes, primaryQuake, regionCenters
     const styles = new Map<string, RegionStyle & { label?: string }>();
     for (const [id, v] of best) styles.set(id, v.style);
     return styles;
-  }, [liveQuakes, regionCenters]);
+  }, [mappedQuakes, regionCenters, showIntensity]);
 
   useEffect(() => {
     if (mapReady) mapRef.current?.setChoropleth(regionStyles);
   }, [mapReady, regionStyles, mapRef]);
 
   const intensityFields = useMemo<QuakeIntensityField[]>(() => {
-    return liveQuakes
+    if (!showIntensity) return [];
+    return mappedQuakes
       .filter((eq) => eq.magnitude >= SMALL_QUAKE_MAG)
       .map((eq) => ({ lat: eq.lat, lon: eq.lon, rings: quakeIntensityRings(eq) }))
       .filter((field) => field.rings.length > 0);
-  }, [liveQuakes]);
+  }, [mappedQuakes, showIntensity]);
 
   useEffect(() => {
     if (mapReady) mapRef.current?.setIntensityField(intensityFields);
   }, [mapReady, intensityFields, mapRef]);
 
   const hexCells = useMemo(() => {
-    return liveQuakes.flatMap((eq) => (eq.magnitude < SMALL_QUAKE_MAG ? quakeHexShakemap(eq) : []));
-  }, [liveQuakes]);
+    if (!showIntensity) return [];
+    return mappedQuakes.flatMap((eq) => (eq.magnitude < SMALL_QUAKE_MAG ? quakeHexShakemap(eq) : []));
+  }, [mappedQuakes, showIntensity]);
 
   useEffect(() => {
     if (mapReady) mapRef.current?.setHexShakemap(hexCells);
   }, [mapReady, hexCells, mapRef]);
 
-  // Keep the station colours behind the primary quake's S wave. The index in
-  // the map throttles rebuilds to once per second as the front advances.
+  // Keep station colours behind the S wave. In replay mode the playback
+  // clock replaces wall time; live mode still throttles to once per second.
+  const gateQuake = selectedQuake ?? primaryQuake;
+  const gateReplayElapsed = selectedQuake ? replayElapsedSec : null;
   useEffect(() => {
     if (!mapReady) return;
-    if (!primaryQuake) {
+    if (!gateQuake) {
       mapRef.current?.setStationWaveGate(null);
       return;
     }
-    const depthKm = Math.max(primaryQuake.depth || 10, 1);
+    const depthKm = Math.max(gateQuake.depth || 10, 1);
     mapRef.current?.setStationWaveGate({
-      lat: primaryQuake.lat,
-      lon: primaryQuake.lon,
+      lat: gateQuake.lat,
+      lon: gateQuake.lon,
       depthKm,
-      originMs: primaryQuake.origin,
+      originMs: gateQuake.origin,
       maxKm: visualWaveRadiusKm({
-        lat: primaryQuake.lat,
-        lon: primaryQuake.lon,
+        lat: gateQuake.lat,
+        lon: gateQuake.lon,
         depth: depthKm,
-        mag: primaryQuake.magnitude,
+        mag: gateQuake.magnitude,
       }),
+      elapsedSec: gateReplayElapsed ?? undefined,
     });
-  }, [mapReady, primaryQuake, clock, mapRef]);
+  }, [mapReady, gateQuake, gateReplayElapsed, clock, mapRef]);
 
   const waveRings = useMemo<WaveRingSpec[]>(() => {
+    if (!showWaves) return [];
+    if (selectedQuake) {
+      const elapsed = replayElapsedSec ?? 0;
+      return ringsForQuake(selectedQuake, elapsed);
+    }
     if (liveQuakes.length === 0) return [];
-    // Timestamp of the last animation tick (see `useAnimationClock`): pure to
-    // read during render, so the rings stay in step with the shared clock.
-    const now = clock;
     const rings: WaveRingSpec[] = [];
     for (const eq of liveQuakes) {
-      const elapsed = (now - eq.origin) / 1000;
-      const depth = Math.max(eq.depth || 10, 1);
-      // The ring keeps advancing (it never freezes at the felt radius), but
-      // once it is past the felt area it fades out over a margin. Small
-      // events therefore disappear on their own, like GlobalQuake, instead of
-      // leaving a giant circle on the map for minutes.
-      const feltR = visualWaveRadiusKm({ lat: eq.lat, lon: eq.lon, depth, mag: eq.magnitude });
-      const outerR = feltR + Math.max(200, eq.magnitude * 40);
-      const pR = radiusForTravel(depth, elapsed, "P", 2500);
-      const sR = radiusForTravel(depth, elapsed, "S", 2500);
-      const fade = (r: number) => {
-        if (r <= 0 || r >= outerR) return 0;
-        if (r <= feltR) return 1;
-        return 1 - (r - feltR) / (outerR - feltR);
-      };
-      const pA = fade(pR);
-      const sA = fade(sR);
-      if (pA > 0.01) rings.push({ lat: eq.lat, lon: eq.lon, wave: "P", radiusKm: pR, alpha: pA });
-      if (sA > 0.01) rings.push({ lat: eq.lat, lon: eq.lon, wave: "S", radiusKm: sR, alpha: sA });
+      const elapsed = (clock - eq.origin) / 1000;
+      rings.push(...ringsForQuake(eq, elapsed));
     }
     return rings;
-  }, [liveQuakes, clock]);
+  }, [selectedQuake, replayElapsedSec, liveQuakes, clock, showWaves]);
 
   useEffect(() => {
     if (mapReady) mapRef.current?.setMultiWaves(waveRings);

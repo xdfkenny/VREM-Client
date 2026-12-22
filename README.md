@@ -1,27 +1,36 @@
-# GQ-Client (VREM EEW)
+# VREM EEW (VREM-Client)
 
 <p align="center">
-  <a href="https://github.com/xdfkenny/GQ-Client/actions/workflows/ci.yml"><img src="https://github.com/xdfkenny/GQ-Client/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/xdfkenny/VREM-Client/actions/workflows/ci.yml"><img src="https://github.com/xdfkenny/VREM-Client/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="https://v2.tauri.app/"><img src="https://img.shields.io/badge/Tauri-2-FFC131.svg" alt="Tauri 2" /></a>
   <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB.svg" alt="React 19" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6.0-3178C6.svg" alt="TypeScript 6.0" /></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-stable-dea584.svg" alt="Rust" /></a>
 </p>
 
-> Desktop earthquake early-warning (EEW) client for Venezuela, built with Tauri 2, React 19, TypeScript, and MapLibre GL.
+> Desktop and installable-PWA earthquake early-warning (EEW) console for Venezuela, built with Tauri 2, React 19, TypeScript, and MapLibre GL.
 
-**GQ-Client** is a _renderer_, not a detector. A GlobalQuake proxy (`gqproxy`) handles picking, association, and location; this client subscribes to that proxy, plots live stations and expanding P/S wavefronts on a self-hosted vector map, and turns detections into a spoken countdown to S-wave arrival at your home coordinates. No client-side detection runs here, and no Java runtime is required on the desktop.
+**VREM EEW** is a _renderer_, not a detector. A GlobalQuake-compatible proxy (`gqproxy` / VREM-Proxy) handles picking, association, and location; this client subscribes to that proxy, plots live stations and expanding P/S wavefronts on a self-hosted vector map, and turns detections into a countdown to S-wave arrival at your home coordinates. The shell is a three-column operations console (event/station explorer, map stage with timeline and replay, and an inspector) that works in Tauri 2 on Windows, macOS and Linux or as an installable PWA.
 
 ---
 
-## Features
+## Interface
 
-- **Live seismic feed** — subscribes to stations, detections, active events, archive, engine state, and source health from `gqproxy`.
-- **Self-hosted vector map** — MapLibre GL backed by a committed PMTiles v3 archive (`public/geo/regions.pmtiles`) with administrative regions, country outlines, shaking-colored station markers, detection clusters, and expanding P/S wavefront rings.
-- **Spoken S-wave countdown** — computes travel times from a precomputed P/S table (`src/data/time.json`), predicts shaking at home, and plays a WebAudio countdown (generated CC0 Chinese voice clips with Spanish glosses) switching to digit-by-digit in the final ten seconds.
+![VREM EEW workbench](docs/preview.png)
+
+- **Operations workbench** — collapsible event/station explorer, map stage, and inspector. The explorer supports full-text search (region, source, magnitude), magnitude/radius filters, sorting by time, magnitude or distance, live active events pinned above the archive, and one-click filtering of candidate earthquake swarms.
+- **Event inspector** — per-event MMI at home and epicentre, estimated P/S arrival clock times, depth/distance/coordinates, swarm context, copy-to-clipboard fact sheet, map centring and waveform replay.
+- **Seismicity timeline + propagation replay** — 24 h / 7 d / all-history histogram with clickable magnitude-coloured dots, plus a deterministic P/S replay with play/pause, restart, speed control (1×–20×), scrubbing, arrival markers and animated map wavefronts.
+- **Live station monitor** — parses GlobalQuake station tuples into six activation levels, shows coverage/event-mode summaries, per-level filters and a searchable station list; clicking a station highlights it on the map and opens its inspector card.
+- **Map tooling** — regional/world view, home centring, fit visible events, fullscreen, layer switches (stations, P/S fronts, intensity field, historical events) and two basemap palettes (Abismo / Grafito). All preferences persist.
+- **Command palette and keyboard shortcuts** — `Ctrl/⌘ K` or `/` opens global search for events and actions; `?` opens the shortcut reference; Space/R/[/] control replay; M/I/W/H/L/T/C/S drive the workspace.
+- **Alert console** — severity-coloured EEW card with MMI badge, P/S countdown, wave progress and spoken transcript; drill/simulated doublet, cluster detection banner, cinematic camera director and audio alerts remain available.
+- **Live seismic feed** — subscribes to stations, detections, active events, archive, engine state, and source health from `gqproxy`, with stale/offline retry states.
+- **Self-hosted vector map** — MapLibre GL backed by a committed PMTiles v3 archive (`public/geo/regions.pmtiles`) with administrative regions, country outlines, shaking-coloured station markers, detection clusters, modelled MMI bands, small-quake hexagonal shakemaps and expanding P/S wavefront rings.
+- **Countdown audio** — computes travel times from a precomputed P/S table (`src/data/time.json`), predicts shaking at home, and plays a WebAudio countdown (generated CC0 Chinese voice clips) with a Spanish on-screen transcript, switching to digit-by-digit in the final ten seconds.
 - **Modified Mercalli Intensity (MMI I–X+)** — keeps the attenuation model's internal 0–9 shindo index untouched and translates once at the display boundary in `src/domain/mmi.ts`, so the UI speaks Venezuelan MMI while the physics stay clean.
-- **Local drill mode** — triggers a simulated earthquake inside the client without publishing anything to the proxy.
-- **Zero-Java desktop & browser dev parity** — runs natively in Tauri 2 or directly in the browser via Vite proxy middleware (`vite.config.ts`), with UDP auto-discovery (`:8730 VREMDISCOVER`), home city presets, magnitude/distance filters, and cinematic camera mode.
+- **Local drill mode** — triggers a simulated doublet inside the client without publishing anything to the proxy.
+- **PWA & desktop parity** — installable PWA with hashed service worker shell and browser proxy bridge, or native Tauri 2 desktop bundles using the OS webview. Zero Java required.
 
 ---
 
@@ -65,18 +74,18 @@ Two interchangeable transports implement the same contract (GlobalQuake compat v
 ```text
 src/
   App.tsx                 application shell and view orchestration
-  components/             AlertCard, HoverCard, LegendDock, MapOverlays, SettingsModal, Sidebar, TopBar
-  domain/                 pure logic (no DOM): shaking model, MMI translation, P/S countdown, hex grid
-  hooks/                  feed streaming, polling, countdown announcer, cinematic director, settings store
-  lib/                    proxy client, MapLibre renderer, WebAudio scheduler, drill generator, geo math
-  styles/                 modular dark-theme stylesheets
+  components/             OpsPanel, InspectorPanel, TimelineDock, CommandPalette, TopBar, AlertCard, SettingsModal, ShortcutsModal, MapOverlays
+  domain/                 pure logic: shaking model, MMI, P/S countdown, event analysis, swarms, station levels, hex grid
+  hooks/                  feed streaming, polling, replay clock, countdown announcer, cinematic director, settings store
+  lib/                    proxy client, MapLibre renderer, map themes, search, WebAudio scheduler, drill generator, geo math
+  styles/                 theme.css tokens + workbench.css shell layout and components
   data/time.json          precomputed P/S travel-time table (distance -> seconds)
 public/
   clips/*.wav             generated spoken countdown and alert cues (Piper, CC0 voice)
   geo/regions.pmtiles     self-contained PMTiles v3 vector tiles (~54 MB; layers "a" and "c")
   geo/centers.json        region centroids for per-region shaking estimates
 src-tauri/                Rust backend: HTTP status, TCP wire decoder, UDP discovery, settings persistence
-tests/                    Node native unit tests for spoken countdown, MMI translation, and geo math
+tests/                    Node native unit tests for event analysis, swarms, timeline, stations, search, MMI, geo and spoken cues
 tools/                    boundary/tile pipeline, clip generator, and dev wire client
 ```
 
@@ -96,7 +105,7 @@ tools/                    boundary/tile pipeline, clip generator, and dev wire c
 ### Run locally
 
 ```bash
-git clone https://github.com/xdfkenny/GQ-Client.git && cd GQ-Client
+git clone https://github.com/xdfkenny/VREM-Client.git && cd VREM-Client
 npm install
 
 npm run dev          # browser dev server on http://localhost:1420 (no Rust needed)
@@ -114,15 +123,16 @@ npm run tauri build  # native installer bundle
 
 Settings are clamped and sanitized in `src/lib/status.ts` before use so hand-edited files cannot put the app in an invalid state.
 
-| Key                            | Default                  | Meaning                                                                    |
-| ------------------------------ | ------------------------ | -------------------------------------------------------------------------- |
-| `server`                       | `192.168.100.40:8720`    | Proxy address (scheme and `/api/status` stripped; port defaults to `8720`) |
-| `homeLat` / `homeLon`          | `10.48304` / `-66.88477` | Home coordinates (Caracas) for countdown and shaking estimate              |
-| `minMag` / `maxKm`             | `3.5` / `800`            | Magnitude and distance filters for the event list and map                  |
-| `volume` / `sound`             | `1.0` / `true`           | Playback volume and spoken audio toggle                                    |
-| `longCountdown`                | `true`                   | Full spoken countdown above 10 s; otherwise final 10 seconds only          |
-| `cinematicMode`                | `true`                   | Auto-focus the map on active events                                        |
-| `showStations` / `defaultView` | `true` / `world`         | Station marker toggle and initial camera (`world` or `home`)               |
+| Key                                                            | Default                           | Meaning                                                                                 |
+| -------------------------------------------------------------- | --------------------------------- | --------------------------------------------------------------------------------------- |
+| `server`                                                       | `192.168.100.40:8720`             | Proxy address (scheme and `/api/status` stripped; port defaults to `8720`)              |
+| `homeLat` / `homeLon`                                          | `10.48304` / `-66.88477`          | Home coordinates (Caracas) for countdown and shaking estimate                           |
+| `minMag` / `maxKm`                                             | `3.5` / `800`                     | Magnitude and distance filters for the event list and map                               |
+| `volume` / `sound`                                             | `1.0` / `true`                    | Playback volume and spoken audio toggle                                                 |
+| `longCountdown`                                                | `true`                            | Full spoken countdown above 10 s; otherwise final 10 seconds only                       |
+| `cinematicMode`                                                | `true`                            | Auto-focus the map on active events                                                     |
+| `showStations` / `showWaves` / `showIntensity` / `showArchive` | `true` / `true` / `true` / `true` | Map layer toggles (stations, P/S fronts, intensity field, historical markers)           |
+| `mapTheme` / `defaultView`                                     | `abyss` / `world`                 | Basemap palette (`abyss` or `graphite`) and initial camera (`world` regional or `home`) |
 
 ---
 
@@ -163,5 +173,5 @@ Administrative boundaries come from [geoBoundaries](https://www.geoboundaries.or
 ---
 
 <p align="center">
-  <sub>GQ-Client · Zero-Java desktop earthquake early-warning renderer for Venezuela.</sub>
+  <sub>VREM EEW · Zero-Java earthquake early-warning console for Venezuela.</sub>
 </p>

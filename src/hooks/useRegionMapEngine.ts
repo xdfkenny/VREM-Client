@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { FeatureCollection } from "geojson";
 
 import { clusterDetectionAreas } from "@/domain/detection";
+import type { MapTheme } from "@/lib/mapThemes";
 import { RegionMap, type HoverRegion, type StationHover } from "@/lib/regionMap";
-import type { Cluster, Settings, StationTuple } from "@/lib/status";
+import type { Cluster, StationTuple } from "@/lib/status";
 
 interface Args {
   capitals: FeatureCollection | null;
@@ -12,13 +13,13 @@ interface Args {
   stationsRef: RefObject<StationTuple[]>;
   pickingHome: boolean;
   showStations: boolean;
+  mapTheme: MapTheme;
+  focusedStation: { lat: number; lon: number } | null;
   clusters: Cluster[] | undefined;
-  setSettings: Dispatch<SetStateAction<Settings>>;
-  setDraftLat: Dispatch<SetStateAction<string>>;
-  setDraftLon: Dispatch<SetStateAction<string>>;
-  setPickingHome: Dispatch<SetStateAction<boolean>>;
-  setSelectedQuakeId: Dispatch<SetStateAction<string | null>>;
-  setCinemaPausedUntil: Dispatch<SetStateAction<number>>;
+  onSelectQuake: (id: string) => void;
+  onSelectStation: (code: string) => void;
+  onPickHome: (lat: number, lon: number) => void;
+  onCameraMove: () => void;
 }
 
 export interface MapEngine {
@@ -29,8 +30,8 @@ export interface MapEngine {
 }
 
 /**
- * Owns the maplibre instance: creation/teardown plus the small view-level
- * synchronisation effects (pick mode, station layer, cluster layer).
+ * Owns the MapLibre instance: creation/teardown plus the view-level
+ * synchronisations (pick mode, stations, clusters, theme, station focus).
  */
 export function useRegionMapEngine({
   capitals,
@@ -39,13 +40,13 @@ export function useRegionMapEngine({
   stationsRef,
   pickingHome,
   showStations,
+  mapTheme,
+  focusedStation,
   clusters,
-  setSettings,
-  setDraftLat,
-  setDraftLon,
-  setPickingHome,
-  setSelectedQuakeId,
-  setCinemaPausedUntil,
+  onSelectQuake,
+  onSelectStation,
+  onPickHome,
+  onCameraMove,
 }: Args): MapEngine {
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -53,25 +54,9 @@ export function useRegionMapEngine({
   const [stationHover, setStationHover] = useState<StationHover | null>(null);
 
   // Callbacks are read through refs so the map is created once per capitals load.
-  const handlersRef = useRef({
-    setSettings,
-    setDraftLat,
-    setDraftLon,
-    setPickingHome,
-    setSelectedQuakeId,
-    setCinemaPausedUntil,
-  });
-  // Refreshed after every render instead of during it: writing a ref while
-  // rendering is what made React re-run work it could not see.
+  const handlersRef = useRef({ onSelectQuake, onSelectStation, onPickHome, onCameraMove });
   useEffect(() => {
-    handlersRef.current = {
-      setSettings,
-      setDraftLat,
-      setDraftLon,
-      setPickingHome,
-      setSelectedQuakeId,
-      setCinemaPausedUntil,
-    };
+    handlersRef.current = { onSelectQuake, onSelectStation, onPickHome, onCameraMove };
   });
 
   useEffect(() => {
@@ -85,16 +70,10 @@ export function useRegionMapEngine({
         }
         map.onHover = setHover;
         map.onStationHover = setStationHover;
-        map.onSelectQuake = (id) => handlersRef.current.setSelectedQuakeId(id);
-        map.onPickHome = (lat, lon) => {
-          handlersRef.current.setSettings((prev) => ({ ...prev, homeLat: lat, homeLon: lon }));
-          handlersRef.current.setDraftLat(String(lat));
-          handlersRef.current.setDraftLon(String(lon));
-          handlersRef.current.setPickingHome(false);
-        };
-        map.onUserCameraMove = () => {
-          handlersRef.current.setCinemaPausedUntil(Date.now() + 25_000);
-        };
+        map.onSelectQuake = (id) => handlersRef.current.onSelectQuake(id);
+        map.onSelectStation = (code) => handlersRef.current.onSelectStation(code);
+        map.onPickHome = (lat, lon) => handlersRef.current.onPickHome(lat, lon);
+        map.onUserCameraMove = () => handlersRef.current.onCameraMove();
         mapRef.current = map;
         setMapReady(true);
       })
@@ -114,6 +93,14 @@ export function useRegionMapEngine({
   useEffect(() => {
     if (mapReady) mapRef.current?.setStations(stationsRef.current, showStations);
   }, [mapReady, showStations, mapRef, stationsRef]);
+
+  useEffect(() => {
+    if (mapReady) mapRef.current?.setTheme(mapTheme);
+  }, [mapReady, mapTheme, mapRef]);
+
+  useEffect(() => {
+    if (mapReady) mapRef.current?.setStationFocus(focusedStation);
+  }, [mapReady, focusedStation, mapRef]);
 
   useEffect(() => {
     if (mapReady) {

@@ -12,10 +12,13 @@ interface Args {
 export function useSpokenAnnouncer({ playerRef, setSpokenText, setSpokenGloss }: Args): void {
   useEffect(() => {
     playerRef.current!.onSpeak = (names) => {
-      const text = phraseText(names);
+      // The clip set is a Chinese voice bank; the screen transcript is the
+      // Spanish message the operator actually needs to read.
+      const gloss = phraseGlossEs(names);
+      const text = gloss || phraseText(names);
       if (text) {
         setSpokenText(text);
-        setSpokenGloss(phraseGlossEs(names));
+        setSpokenGloss("");
         console.log("vrem-spoken: " + text);
       }
     };

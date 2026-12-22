@@ -21,6 +21,8 @@ interface Args {
   /** Quake shown in the card; the camera follows this one. */
   primaryQuake: Quake | null;
   clusters: Cluster[] | undefined;
+  /** Manual focus (selected event/station) holds the director until cleared. */
+  suppressAuto: boolean;
   mapRef: RefObject<RegionMap | null>;
   lastCinemaFocusRef: RefObject<CinemaFocus | null>;
   wasInActionRef: RefObject<boolean>;
@@ -48,6 +50,7 @@ export function useCinematicDirector({
   liveQuakes,
   primaryQuake,
   clusters,
+  suppressAuto,
   mapRef,
   lastCinemaFocusRef,
   wasInActionRef,
@@ -80,7 +83,7 @@ export function useCinematicDirector({
       return;
     }
 
-    if (now < cinemaPausedUntil) {
+    if (suppressAuto || now < cinemaPausedUntil) {
       return;
     }
 
@@ -147,6 +150,7 @@ export function useCinematicDirector({
     liveQuakes,
     primaryQuake,
     clusters,
+    suppressAuto,
     mapRef,
     lastCinemaFocusRef,
     wasInActionRef,
@@ -160,6 +164,7 @@ export function useCinematicDirector({
   const cinemaTargetLabel = useMemo<string | null>(() => {
     if (!cinematicMode) return null;
     if (homeEewGate && homeQuake) return isDrill ? "Simulación" : "Alerta en casa";
+    if (suppressAuto) return "Enfoque manual";
     if (clock < cinemaPausedUntil) return "Pausa manual";
     const q = primaryQuake ?? liveQuakes[0];
     if (q) {
@@ -171,7 +176,18 @@ export function useCinematicDirector({
       return `Cluster nivel ${top.level}`;
     }
     return null;
-  }, [cinematicMode, homeEewGate, homeQuake, isDrill, clock, cinemaPausedUntil, liveQuakes, primaryQuake, clusters]);
+  }, [
+    cinematicMode,
+    homeEewGate,
+    homeQuake,
+    isDrill,
+    clock,
+    cinemaPausedUntil,
+    suppressAuto,
+    liveQuakes,
+    primaryQuake,
+    clusters,
+  ]);
 
   return { cinemaTargetLabel };
 }

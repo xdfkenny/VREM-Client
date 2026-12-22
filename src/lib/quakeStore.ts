@@ -1,14 +1,21 @@
-import { gcdKm } from "@/lib/geo";
-import type { Quake } from "@/lib/status";
+import { gcdKm } from "./geo.ts";
+import type { Quake } from "./status.ts";
 
 /** Strongest first; newest first on a magnitude tie. Used by the card and camera. */
 export function sortLiveQuakes(list: Quake[]): Quake[] {
   return [...list].sort((a, b) => b.magnitude - a.magnitude || b.origin - a.origin);
 }
 
-/** Stable list key for a quake: prefers the server uuid. */
-export function quakeId(q: Quake, fallbackIndex: number): string {
-  return String(q.uuid ?? `q-${fallbackIndex}-${q.origin}`);
+/**
+ * Stable list key for a quake: prefers the server uuid, then a coordinate/time
+ * fingerprint so filtering or reordering the list never changes the selection.
+ */
+export function quakeId(q: Quake, fallbackIndex = 0): string {
+  if (q.uuid) return String(q.uuid);
+  if (Number.isFinite(q.origin) && Number.isFinite(q.lat) && Number.isFinite(q.lon)) {
+    return `q-${q.origin}-${q.lat.toFixed(2)}-${q.lon.toFixed(2)}`;
+  }
+  return `q-${fallbackIndex}-${q.origin}`;
 }
 
 /** Index of an entry that already represents `candidate`, or -1. */

@@ -28,6 +28,7 @@ interface Props {
   onStopDrill: () => void;
   onFocusCard: () => void;
   onFocusCluster: () => void;
+  onInspectCard: () => void;
 }
 
 /** Big alert card: home EEW / drill countdown, worldwide "detected" card, cluster card. */
@@ -54,6 +55,7 @@ export function AlertCard({
   onStopDrill,
   onFocusCard,
   onFocusCluster,
+  onInspectCard,
 }: Props) {
   return (
     <section
@@ -207,9 +209,14 @@ export function AlertCard({
             <span className="alert-source-tag">
               {isDrill ? "Simulacro local" : sourceMetaEs(cardQuake.source).full}
             </span>
-            <button type="button" className="alert-focus-btn" onClick={onFocusCard}>
-              Enfocar
-            </button>
+            <div className="alert-footer-actions">
+              <button type="button" className="alert-focus-btn is-quiet" onClick={onInspectCard}>
+                Detalle
+              </button>
+              <button type="button" className="alert-focus-btn" onClick={onFocusCard}>
+                Enfocar
+              </button>
+            </div>
           </div>
         </div>
       ) : (

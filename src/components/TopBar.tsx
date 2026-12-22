@@ -1,6 +1,9 @@
 import {
   IconActivity,
   IconCpu,
+  IconHelp,
+  IconPanelLeft,
+  IconPanelRight,
   IconPlay,
   IconRadio,
   IconSearch,
@@ -32,9 +35,15 @@ interface Props {
   sound: boolean;
   onToggleSound: () => void;
   onOpenSettings: () => void;
+  onOpenCommand: () => void;
+  onOpenHelp: () => void;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
+  inspectorOpen: boolean;
+  onToggleInspector: () => void;
 }
 
-/** Top bar: brand light, telemetry pills and the global toggles. */
+/** Top bar: brand, command search, telemetry pills, panel toggles and quick actions. */
 export function TopBar({
   dotStateClass,
   stationsLabel,
@@ -56,42 +65,62 @@ export function TopBar({
   sound,
   onToggleSound,
   onOpenSettings,
+  onOpenCommand,
+  onOpenHelp,
+  panelOpen,
+  onTogglePanel,
+  inspectorOpen,
+  onToggleInspector,
 }: Props) {
   return (
     <header className="topbar">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-            <path
-              d="M2 17h5l3-9 5 17 4-13 3 5h8"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        <span className="brand-text">
-          <span className="brand-name">
-            VREM <b>EEW</b>
+      <div className="topbar-left">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+              <path
+                d="M2 17h5l3-9 5 17 4-13 3 5h8"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
-          <span className="brand-sub">Vigilancia sísmica · Venezuela</span>
-        </span>
-        <span className={`brand-dot ${dotStateClass}`} aria-hidden="true" />
+          <span className="brand-text">
+            <span className="brand-name">
+              VREM <b>EEW</b>
+            </span>
+            <span className="brand-sub">Vigilancia sísmica · Venezuela</span>
+          </span>
+          <span className={`brand-dot ${dotStateClass}`} aria-hidden="true" />
+        </div>
+
+        <button
+          type="button"
+          className="cmd-trigger"
+          onClick={onOpenCommand}
+          title="Buscar sismos y ejecutar acciones (Ctrl/⌘ K)"
+          aria-label="Abrir búsqueda y comandos"
+        >
+          <IconSearch />
+          <span className="cmd-trigger-label">Buscar sismos o acciones…</span>
+          <kbd>⌘K</kbd>
+        </button>
       </div>
 
       <div className="stats">
-        <span className="stat-pill">
+        <span className="stat-pill" title="Estaciones con datos / total de la red">
           <IconRadio />
           <span>{stationsLabel}</span>
         </span>
-        <span className="stat-pill is-secondary">
+        <span className="stat-pill is-secondary" title="Estado del motor de detección">
           <IconCpu />
           <span>{detectorLabel}</span>
         </span>
-        <span className="stat-pill is-secondary">
+        <span className="stat-pill is-secondary" title="Registros procesados por el motor">
           <IconActivity />
-          <span>{records.toLocaleString()} rec</span>
+          <span>{records.toLocaleString("es-VE")} rec</span>
         </span>
 
         <div
@@ -117,8 +146,16 @@ export function TopBar({
       <div className="topbar-actions">
         <button
           type="button"
-          className={`ghost ${cinematicMode ? (isCinemaPaused ? "is-cinema-paused" : "is-active-toggle") : ""}`}
+          className={`ghost top-action ${cinematicMode ? (isCinemaPaused ? "is-cinema-paused" : "is-active-toggle") : ""}`}
           onClick={onToggleCinema}
+          aria-label={
+            isCinemaPaused
+              ? "Reanudar modo cinemático"
+              : cinematicMode
+                ? "Pausar modo cinemático"
+                : "Activar modo cinemático"
+          }
+          aria-pressed={cinematicMode && !isCinemaPaused}
           title={
             isCinemaPaused
               ? "Cinemático en pausa por movimiento manual (clic para reanudar · C)"
@@ -131,8 +168,10 @@ export function TopBar({
 
         <button
           type="button"
-          className={`ghost is-secondary-btn ${showStations ? "is-active-toggle" : ""}`}
+          className={`ghost top-action is-secondary-btn ${showStations ? "is-active-toggle" : ""}`}
           onClick={onToggleStations}
+          aria-label={showStations ? "Ocultar estaciones" : "Mostrar estaciones"}
+          aria-pressed={showStations}
           title="Mostrar u ocultar las estaciones sísmicas de GlobalQuake"
         >
           <IconRadio />
@@ -141,25 +180,63 @@ export function TopBar({
 
         <button
           type="button"
-          className={isDrill ? "btn-drill-stop" : "ghost"}
+          className={isDrill ? "btn-drill-stop top-action" : "ghost top-action"}
           onClick={onToggleDrill}
+          aria-label={isDrill ? "Detener simulacro" : "Iniciar simulacro"}
           title="Ensayo completo: sismo simulado, ondas P/S, colores por estado y cuenta hablada (T)"
         >
           {isDrill ? <IconStop /> : <IconPlay />}
           <span>{isDrill ? "Detener (T)" : "Simular (T)"}</span>
         </button>
 
+        <span className="topbar-divider" aria-hidden="true" />
+
         <button
           type="button"
-          className={`ghost icon-btn ${!sound ? "is-muted" : ""}`}
+          className={`ghost icon-btn topbar-icon-btn ${panelOpen ? "is-active-toggle" : ""}`}
+          onClick={onTogglePanel}
+          title={panelOpen ? "Ocultar panel de eventos" : "Mostrar panel de eventos"}
+          aria-label={panelOpen ? "Ocultar panel de eventos" : "Mostrar panel de eventos"}
+          aria-pressed={panelOpen}
+        >
+          <IconPanelLeft />
+        </button>
+        <button
+          type="button"
+          className={`ghost icon-btn topbar-icon-btn ${inspectorOpen ? "is-active-toggle" : ""}`}
+          onClick={onToggleInspector}
+          title={inspectorOpen ? "Ocultar inspector" : "Mostrar inspector"}
+          aria-label={inspectorOpen ? "Ocultar inspector" : "Mostrar inspector"}
+          aria-pressed={inspectorOpen}
+        >
+          <IconPanelRight />
+        </button>
+
+        <button
+          type="button"
+          className={`ghost icon-btn topbar-icon-btn ${!sound ? "is-muted" : ""}`}
           onClick={onToggleSound}
           title={sound ? "Silenciar audio hablado (S)" : "Activar audio hablado (S)"}
           aria-label={sound ? "Silenciar audio hablado" : "Activar audio hablado"}
         >
           {sound ? <IconVolumeOn /> : <IconVolumeOff />}
         </button>
-
-        <button type="button" className="ghost" onClick={onOpenSettings}>
+        <button
+          type="button"
+          className="ghost icon-btn topbar-icon-btn"
+          onClick={onOpenHelp}
+          title="Atajos de teclado y ayuda (?)"
+          aria-label="Atajos de teclado y ayuda"
+        >
+          <IconHelp />
+        </button>
+        <button
+          type="button"
+          className="ghost top-action"
+          onClick={onOpenSettings}
+          title="Abrir ajustes"
+          aria-label="Abrir ajustes"
+        >
           <IconSliders />
           <span>Ajustes</span>
         </button>

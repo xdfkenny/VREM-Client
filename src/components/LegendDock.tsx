@@ -50,6 +50,10 @@ export function LegendDock({ open, onToggle }: Props) {
               <span className="legend-home-dot" />
               Tú
             </span>
+            <span className="legend-chip">
+              <span className="legend-archive-dot" />
+              Histórico
+            </span>
           </div>
           <div className="legend-row legend-mmi-row">
             <span className="legend-title">MMI</span>

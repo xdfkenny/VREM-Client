@@ -1,5 +1,18 @@
-import { IconAlert, IconCrosshair, IconFlask, IconGlobe } from "@/components/icons";
+import { useEffect, useState } from "react";
+
+import {
+  IconActivity,
+  IconAlert,
+  IconClose,
+  IconCollapse,
+  IconCrosshair,
+  IconExpand,
+  IconFlask,
+  IconGlobe,
+  IconLayers,
+} from "@/components/icons";
 import { formatAgeEs } from "@/lib/format";
+import { MAP_THEMES, type MapTheme } from "@/lib/mapThemes";
 
 interface DrillBandProps {
   isDrill: boolean;
@@ -11,7 +24,7 @@ export function DrillBand({ isDrill }: DrillBandProps) {
   return (
     <div className="drill-top-band" role="status">
       <IconFlask />
-      <span>SIMULACRO — esto no es un sismo real · Esc o Detener para finalizar</span>
+      <span>SIMULACRO — no es un sismo real · Esc para finalizar</span>
     </div>
   );
 }
@@ -50,25 +63,211 @@ export function DegradedBanner({
   );
 }
 
-interface ViewSwitcherProps {
+interface MapToolsProps {
   mapReady: boolean;
+  showStations: boolean;
+  showWaves: boolean;
+  showIntensity: boolean;
+  showArchive: boolean;
+  mapTheme: MapTheme;
   onWorld: () => void;
   onHome: () => void;
+  onFitEvents: () => void;
+  onToggleStations: () => void;
+  onToggleWaves: () => void;
+  onToggleIntensity: () => void;
+  onToggleArchive: () => void;
+  onThemeChange: (theme: MapTheme) => void;
 }
 
-/** Mundo / Casa quick camera buttons. */
-export function ViewSwitcher({ mapReady, onWorld, onHome }: ViewSwitcherProps) {
-  if (!mapReady) return null;
+function LayerToggle({
+  label,
+  hint,
+  checked,
+  onChange,
+  tone,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: () => void;
+  tone: string;
+}) {
   return (
-    <div className="view-switcher">
-      <button type="button" className="view-btn" onClick={onWorld} title="Vista global del mapa sísmico (W)">
-        <IconGlobe />
-        <span>Mundo</span>
-      </button>
-      <button type="button" className="view-btn" onClick={onHome} title="Centrar mapa en tu ubicación de casa (H)">
-        <IconCrosshair />
-        <span>Casa</span>
-      </button>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className={`layer-toggle${checked ? " is-on" : ""}`}
+      onClick={onChange}
+    >
+      <span className="layer-tone" style={{ background: tone }} aria-hidden="true" />
+      <span className="layer-toggle-text">
+        <b>{label}</b>
+        <small>{hint}</small>
+      </span>
+      <span className="layer-switch" aria-hidden="true">
+        <span />
+      </span>
+    </button>
+  );
+}
+
+/** Top-right map tool rail with camera actions, layer switches and theme picker. */
+export function MapTools({
+  mapReady,
+  showStations,
+  showWaves,
+  showIntensity,
+  showArchive,
+  mapTheme,
+  onWorld,
+  onHome,
+  onFitEvents,
+  onToggleStations,
+  onToggleWaves,
+  onToggleIntensity,
+  onToggleArchive,
+  onThemeChange,
+}: MapToolsProps) {
+  const [layersOpen, setLayersOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  useEffect(() => {
+    const update = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => undefined);
+    } else {
+      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    }
+  };
+
+  if (!mapReady) return null;
+
+  return (
+    <div className="map-tools">
+      <div className="map-tool-rail" role="toolbar" aria-label="Herramientas del mapa">
+        <button
+          type="button"
+          className="map-tool-btn"
+          onClick={onWorld}
+          title="Vista regional del mapa (W)"
+          aria-label="Vista regional"
+        >
+          <IconGlobe />
+        </button>
+        <button
+          type="button"
+          className="map-tool-btn"
+          onClick={onHome}
+          title="Centrar en casa (H)"
+          aria-label="Centrar en casa"
+        >
+          <IconCrosshair />
+        </button>
+        <button
+          type="button"
+          className="map-tool-btn"
+          onClick={onFitEvents}
+          title="Encajar los eventos visibles en el mapa"
+          aria-label="Encajar eventos visibles"
+        >
+          <IconActivity />
+        </button>
+        <span className="map-tool-sep" aria-hidden="true" />
+        <button
+          type="button"
+          className={`map-tool-btn${layersOpen ? " is-active" : ""}`}
+          onClick={() => setLayersOpen((v) => !v)}
+          title="Capas y estilo del mapa"
+          aria-label="Capas y estilo del mapa"
+          aria-expanded={layersOpen}
+        >
+          <IconLayers />
+        </button>
+        <button
+          type="button"
+          className="map-tool-btn"
+          onClick={toggleFullscreen}
+          title={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+          aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+        >
+          {fullscreen ? <IconCollapse /> : <IconExpand />}
+        </button>
+      </div>
+
+      {layersOpen && (
+        <div className="layers-panel" role="dialog" aria-label="Capas y estilo del mapa">
+          <div className="layers-head">
+            <span>
+              <IconLayers /> Capas del mapa
+            </span>
+            <button type="button" onClick={() => setLayersOpen(false)} aria-label="Cerrar capas">
+              <IconClose />
+            </button>
+          </div>
+          <div className="layers-list">
+            <LayerToggle
+              label="Estaciones"
+              hint="Red GlobalQuake en vivo"
+              checked={showStations}
+              onChange={onToggleStations}
+              tone="#22c55e"
+            />
+            <LayerToggle
+              label="Frentes P/S"
+              hint="Ondas y frente de sacudida"
+              checked={showWaves}
+              onChange={onToggleWaves}
+              tone="#38bdf8"
+            />
+            <LayerToggle
+              label="Intensidad"
+              hint="Bandas MMI y coropleta"
+              checked={showIntensity}
+              onChange={onToggleIntensity}
+              tone="#f97316"
+            />
+            <LayerToggle
+              label="Históricos"
+              hint="Marcadores del archivo"
+              checked={showArchive}
+              onChange={onToggleArchive}
+              tone="#a78bfa"
+            />
+          </div>
+          <div className="layers-theme">
+            <span className="layers-subtitle">Mapa base</span>
+            <div className="layers-theme-row" role="radiogroup" aria-label="Mapa base">
+              {(Object.keys(MAP_THEMES) as MapTheme[]).map((key) => {
+                const theme = MAP_THEMES[key];
+                const active = mapTheme === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`layers-theme-btn${active ? " is-active" : ""}`}
+                    onClick={() => onThemeChange(key)}
+                  >
+                    <span className="layers-theme-swatch" style={{ background: theme.sea }}>
+                      <i style={{ background: theme.land }} />
+                    </span>
+                    {theme.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <p className="layers-hint">Los cambios se guardan en tus ajustes.</p>
+        </div>
+      )}
     </div>
   );
 }

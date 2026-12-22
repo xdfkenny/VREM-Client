@@ -40,7 +40,7 @@
  * And `shindo` is JMA's index, not Mercalli's. Use `domain/mmi.ts` to say
  * anything to a person.
  */
-import { intensityFloatToMmi, MMI_LEVEL } from "./mmi";
+import { intensityFloatToMmi, MMI_LEVEL } from "./mmi.ts";
 
 export const EARTH_R_KM = 6371.008;
 

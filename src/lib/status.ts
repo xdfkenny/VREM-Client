@@ -52,6 +52,8 @@ export interface LiveFeed {
   stations?: StationTuple[];
 }
 
+import type { MapTheme } from "@/lib/mapThemes";
+
 export interface Settings {
   server: string;
   homeLat: number;
@@ -63,6 +65,10 @@ export interface Settings {
   sound: boolean;
   cinematicMode: boolean;
   showStations: boolean;
+  showWaves: boolean;
+  showIntensity: boolean;
+  showArchive: boolean;
+  mapTheme: MapTheme;
   defaultView: "world" | "home";
 }
 
@@ -83,6 +89,10 @@ export const DEFAULT_SETTINGS: Settings = {
   sound: true,
   cinematicMode: true,
   showStations: true,
+  showWaves: true,
+  showIntensity: true,
+  showArchive: true,
+  mapTheme: "abyss",
   defaultView: "world",
 };
 
@@ -126,6 +136,10 @@ export function sanitizeSettings(raw: Partial<Settings> | null | undefined): Set
     sound: typeof src.sound === "boolean" ? src.sound : DEFAULT_SETTINGS.sound,
     cinematicMode: typeof src.cinematicMode === "boolean" ? src.cinematicMode : DEFAULT_SETTINGS.cinematicMode,
     showStations: typeof src.showStations === "boolean" ? src.showStations : DEFAULT_SETTINGS.showStations,
+    showWaves: typeof src.showWaves === "boolean" ? src.showWaves : DEFAULT_SETTINGS.showWaves,
+    showIntensity: typeof src.showIntensity === "boolean" ? src.showIntensity : DEFAULT_SETTINGS.showIntensity,
+    showArchive: typeof src.showArchive === "boolean" ? src.showArchive : DEFAULT_SETTINGS.showArchive,
+    mapTheme: src.mapTheme === "graphite" ? "graphite" : "abyss",
     defaultView: src.defaultView === "home" ? "home" : "world",
   };
 }

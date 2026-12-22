@@ -17,7 +17,7 @@ export interface SettingsForm {
   openSettings: () => void;
   closeSettings: () => void;
   pickHomeOnMap: () => void;
-  applyDraftSettings: (e?: { preventDefault: () => void }) => void;
+  applyDraftSettings: (e?: { preventDefault: () => void }, uiSettings?: Partial<Settings>) => void;
 }
 
 /** Ajustes modal: draft seeding, validation and commit back into settings. */
@@ -60,7 +60,7 @@ export function useSettingsForm({
     setPickingHome(true);
   };
 
-  const applyDraftSettings = (e?: { preventDefault: () => void }) => {
+  const applyDraftSettings = (e?: { preventDefault: () => void }, uiSettings?: Partial<Settings>) => {
     if (e) e.preventDefault();
     const normServer = normalizeServerInput(draftServer);
     const lat = Number(draftLat);
@@ -91,6 +91,7 @@ export function useSettingsForm({
 
     const next = sanitizeSettings({
       ...settings,
+      ...uiSettings,
       server: normServer,
       homeLat: lat,
       homeLon: lon,

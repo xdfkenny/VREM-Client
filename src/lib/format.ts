@@ -40,7 +40,7 @@ export function sourceMetaEs(src?: string): { tag: string; full: string; officia
   const s = (src ?? "").toLowerCase();
   if (s === "usgs") return { tag: "USGS", full: "USGS · Oficial", official: true };
   if (s === "funvisis") return { tag: "FUNVISIS", full: "FUNVISIS · Oficial", official: true };
-  if (s === "drill") return { tag: "Simulacro", full: "Simulacro local", official: false };
+  if (s === "drill" || s === "simulacion") return { tag: "Simulacro", full: "Simulacro local", official: false };
   if (s === "native") return { tag: "GQ en vivo", full: "Red GlobalQuake · No oficial", official: false };
   if (s === "rshake") return { tag: "RShake", full: "RaspberryShake · No oficial", official: false };
   if (s === "upstream") return { tag: "Comunidad", full: "Red comunitaria · No oficial", official: false };
