@@ -1,0 +1,46 @@
+name: macOS arm64 asset
+
+# Build the Apple Silicon asset for an existing release when the default
+# macos-latest arm64 pool is capacity-constrained. Triggered manually from main.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to check out (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+      release_id:
+        description: "Existing GitHub release id to upload into"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  mac-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+          key: aarch64-apple-darwin
+      - run: npm ci
+      - name: Build & upload Apple Silicon bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: .
+          releaseId: ${{ inputs.release_id }}
+          includeUpdaterJson: false
+          args: "--target aarch64-apple-darwin"
