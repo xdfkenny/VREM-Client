@@ -8,6 +8,8 @@ import http from "node:http";
 import dgram from "node:dgram";
 // @ts-expect-error local JS module without declaration file
 import { getLiveFeedSnapshot } from "./tools/gq_wire.mjs";
+// @ts-expect-error local JS module without declaration file
+import { vremClientPwa } from "./tools/pwa_plugin.mjs";
 const host = process.env.TAURI_DEV_HOST;
 
 function normalizeServerHostPort(raw: string): string {
@@ -202,7 +204,7 @@ function vremDevProxy(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [react(), vremDevProxy()],
+  plugins: [react(), vremDevProxy(), vremClientPwa()],
 
   resolve: {
     alias: { "@": new URL("./src", import.meta.url).pathname },

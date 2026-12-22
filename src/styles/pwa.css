@@ -1,0 +1,69 @@
+.pwa-install {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 60;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 7px 12px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+
+.pwa-install:hover {
+  background: var(--surface-hover);
+}
+
+.pwa-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 92vw;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  padding: 8px 12px;
+  font-size: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 50%);
+}
+
+.pwa-toast div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pwa-toast span {
+  color: var(--muted);
+}
+
+.pwa-toast.is-warn {
+  border-color: var(--warn);
+}
+
+.pwa-toast button {
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  padding: 5px 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-toast button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

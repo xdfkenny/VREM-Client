@@ -1,6 +1,7 @@
 ﻿import { useRef, useState } from "react";
 
 import { AlertCard } from "@/components/AlertCard";
+import { PwaOverlay } from "@/components/PwaOverlay";
 import { HoverCard } from "@/components/HoverCard";
 import { LegendDock } from "@/components/LegendDock";
 import { DegradedBanner, DrillBand, MapNotes, PickBanner, ViewSwitcher } from "@/components/MapOverlays";
@@ -248,6 +249,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <PwaOverlay />
       <TopBar
         dotStateClass={telemetry.dotStateClass}
         stationsLabel={telemetry.stationsLabel}

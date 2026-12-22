@@ -163,7 +163,15 @@ export async function saveSettings(settings: Settings): Promise<void> {
   }
 }
 
-/** Fetch through the Rust backend in Tauri, or the Vite dev proxy in browser mode. */
+/** Origin of the proxy HTTP API when the PWA/web build runs outside Vite dev. */
+function browserProxyBase(server: string): string {
+  const norm = normalizeServerInput(server);
+  const local = /^(localhost|127\.|10\.|192\.168\.|\[::1\])/i.test(norm);
+  const proto = window.location.protocol === "https:" && !local ? "https:" : "http:";
+  return `${proto}//${norm}`;
+}
+
+/** Fetch through the Rust backend in Tauri, or the Vite dev proxy / proxy HTTP bridge in browser mode. */
 export async function fetchStatus(server: string): Promise<Status> {
   const norm = normalizeServerInput(server);
   if (!norm) {
@@ -173,7 +181,10 @@ export async function fetchStatus(server: string): Promise<Status> {
     const { invoke } = await import("@tauri-apps/api/core");
     return (await invoke("fetch_status", { server: norm })) as Status;
   }
-  const res = await fetch(`/__proxy_status?server=${encodeURIComponent(norm)}`);
+  const url = import.meta.env.DEV
+    ? `/__proxy_status?server=${encodeURIComponent(norm)}`
+    : `${browserProxyBase(norm)}/__proxy_status`;
+  const res = await fetch(url);
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
     try {
@@ -207,9 +218,10 @@ export async function fetchLiveFeed(server: string, sinceRev: number): Promise<L
     const { invoke } = await import("@tauri-apps/api/core");
     return (await invoke("get_live_feed", { server: norm, sinceRev })) as LiveFeed;
   }
-  const res = await fetch(
-    `/__live_feed?server=${encodeURIComponent(norm)}&sinceRev=${encodeURIComponent(String(sinceRev))}`,
-  );
+  const url = import.meta.env.DEV
+    ? `/__live_feed?server=${encodeURIComponent(norm)}&sinceRev=${encodeURIComponent(String(sinceRev))}`
+    : `${browserProxyBase(norm)}/__live_feed?sinceRev=${encodeURIComponent(String(sinceRev))}`;
+  const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`HTTP ${res.status}`);
   }
@@ -222,9 +234,14 @@ export async function discoverProxy(): Promise<DiscoveryResult> {
     const { invoke } = await import("@tauri-apps/api/core");
     return (await invoke("discover_proxy")) as DiscoveryResult;
   }
-  const res = await fetch("/__discover_proxy");
-  if (!res.ok) {
+  try {
+    const url = import.meta.env.DEV ? "/__discover_proxy" : "http://127.0.0.1:8720/__discover_proxy";
+    const res = await fetch(url);
+    if (!res.ok) {
+      return { found: null, reachable: false };
+    }
+    return (await res.json()) as DiscoveryResult;
+  } catch {
     return { found: null, reachable: false };
   }
-  return (await res.json()) as DiscoveryResult;
 }

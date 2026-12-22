@@ -41,7 +41,7 @@ jobs:
             --jq '.[] | select(.tag_name == env.TAG) | .id' | head -n 1)"
           if [ -z "$id" ]; then
             id="$(gh api "repos/$GITHUB_REPOSITORY/releases" \
-              -f tag_name="$TAG" -f name="GQ-Client (VREM EEW) $TAG" \
+              -f tag_name="$TAG" -f name="VREM-Client (EEW) $TAG" \
               -f body="Automated draft for $TAG" -F draft=true -q .id)"
           fi
           echo "id=$id" >>"$GITHUB_OUTPUT"
@@ -65,21 +65,21 @@ jobs:
           mkdir -p "$stage" dist
           cp -R dist/. "$stage/"
           cat > "$stage/README-WEB.txt" <<'EOF'
-          GQ-Client (VREM EEW) — web bundle
+          VREM-Client (EEW) — installable PWA bundle
           =================================
           This is the Vite browser build. The desktop app uses the Tauri backend; the
           browser build expects /__proxy_status, /__live_feed and /__discover_proxy to
           be reverse-proxied to gqproxy (see vite.config.ts in the repository) or run
           `npm run dev` inside the repository for the built-in middleware.
           EOF
-          tar -czf "dist/GQ-Client-web-${safe}.tar.gz" -C "$stage" .
+          tar -czf "dist/VREM-Client-pwa-${safe}.tar.gz" -C "$stage" .
       - name: Attach browser bundle
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ env.TAG }}
         run: |
           safe=$(printf '%s' "$TAG" | tr '/' '-')
-          gh release upload "$TAG" "dist/GQ-Client-web-${safe}.tar.gz" --clobber
+          gh release upload "$TAG" "dist/VREM-Client-pwa-${safe}.tar.gz" --clobber
 
   desktop:
     needs: prepare
