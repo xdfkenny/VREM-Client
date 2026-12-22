@@ -204,10 +204,15 @@ export default function App() {
     );
     const local = matching.filter((q) => gcdKm(settings.homeLat, settings.homeLon, q.lat, q.lon) <= settings.maxKm);
     const scoped = quakeScope === "local" ? local : matching;
-    const rows = scoped
-      .map((q) => ({ id: quakeId(q, Math.max(0, live.liveQuakes.indexOf(q))), quake: q }))
+    const matchingMembers = matching.map((q) => ({
+      id: quakeId(q, Math.max(0, live.liveQuakes.indexOf(q))),
+      quake: q,
+    }));
+    const scopedIds = new Set(scoped);
+    const rows = matchingMembers
+      .filter((member) => scopedIds.has(member.quake))
       .sort((a, b) => b.quake.magnitude - a.quake.magnitude || b.quake.origin - a.quake.origin);
-    return { allCount: matching.length, localCount: local.length, rows };
+    return { allCount: matching.length, localCount: local.length, rows, matchingMembers };
   }, [live.liveQuakes, minMagFilter, searchQuery, quakeScope, settings.homeLat, settings.homeLon, settings.maxKm]);
 
   const archiveRows = useMemo(() => {
@@ -223,9 +228,9 @@ export default function App() {
 
   const timelineEvents = useMemo(() => {
     const seen = new Set(archive.archivedTimeline.map((m) => m.id));
-    const liveMembers = live.liveQuakes.map((q, i) => ({ id: quakeId(q, i), quake: q })).filter((m) => !seen.has(m.id));
+    const liveMembers = liveFilter.matchingMembers.filter((m) => !seen.has(m.id));
     return [...archive.archivedTimeline, ...liveMembers].sort((a, b) => a.quake.origin - b.quake.origin);
-  }, [archive.archivedTimeline, live.liveQuakes]);
+  }, [archive.archivedTimeline, liveFilter.matchingMembers]);
 
   // --- map engine, clock and layers ------------------------------------------
   const mapEngine = useRegionMapEngine({
