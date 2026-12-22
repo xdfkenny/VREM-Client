@@ -60,10 +60,24 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="brand">
-        <span className={`brand-dot ${dotStateClass}`} />
-        <span className="brand-name">
-          VREM <b>EEW</b>
+        <span className="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <path
+              d="M2 17h5l3-9 5 17 4-13 3 5h8"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </span>
+        <span className="brand-text">
+          <span className="brand-name">
+            VREM <b>EEW</b>
+          </span>
+          <span className="brand-sub">Vigilancia sísmica · Venezuela</span>
+        </span>
+        <span className={`brand-dot ${dotStateClass}`} aria-hidden="true" />
       </div>
 
       <div className="stats">

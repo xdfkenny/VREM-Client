@@ -1,7 +1,7 @@
 import { IconAlert, IconFlask, IconVolumeOff, IconVolumeOn } from "@/components/icons";
 import type { CountdownResult } from "@/domain/countdown";
 import { mmiDescription, mmiRoman } from "@/domain/mmi";
-import { formatClock24, sourceMetaEs } from "@/lib/format";
+import { formatAgeEs, formatClock24, sourceMetaEs } from "@/lib/format";
 import type { Cluster, Quake } from "@/lib/status";
 import type { CardTier } from "@/lib/uiTypes";
 
@@ -115,26 +115,42 @@ export function AlertCard({
               </div>
 
               {homeEewGate || isDrill ? (
-                <div className="ps-boxes">
-                  <div className="ps-box is-p">
-                    <span className="ps-lbl">Onda P</span>
-                    <span className="ps-val">
-                      {cardCountdown.pSec > 0 ? `${Math.ceil(cardCountdown.pSec)} s` : "Llegó"}
-                    </span>
+                <>
+                  <div className="ps-boxes">
+                    <div className="ps-box is-p">
+                      <span className="ps-lbl">Onda P</span>
+                      <span className="ps-val">
+                        {cardCountdown.pSec > 0 ? `${Math.ceil(cardCountdown.pSec)} s` : "Llegó"}
+                      </span>
+                    </div>
+                    <div
+                      className={
+                        "ps-box is-s" + (cardCountdown.sSec > 0 && cardCountdown.sSec <= 10 ? " is-urgent" : "")
+                      }
+                    >
+                      <span className="ps-lbl">Onda S{etaRecalculating ? " · recalculando" : ""}</span>
+                      <span className="ps-val">
+                        {cardCountdown.sSec > 0
+                          ? `${Math.ceil(cardCountdown.sSec)} s`
+                          : cardCountdown.sSec >= -6
+                            ? "Ya llegó"
+                            : "En curso"}
+                      </span>
+                    </div>
                   </div>
-                  <div
-                    className={"ps-box is-s" + (cardCountdown.sSec > 0 && cardCountdown.sSec <= 10 ? " is-urgent" : "")}
-                  >
-                    <span className="ps-lbl">Onda S{etaRecalculating ? " · recalculando" : ""}</span>
-                    <span className="ps-val">
-                      {cardCountdown.sSec > 0
-                        ? `${Math.ceil(cardCountdown.sSec)} s`
-                        : cardCountdown.sSec >= -6
-                          ? "Ya llegó"
-                          : "En curso"}
-                    </span>
+                  <div className="alert-wave-track" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${(
+                          Math.max(
+                            1,
+                            1 - Math.max(cardCountdown.sSec, 0) / Math.max(cardCountdown.sSec - cardCountdown.pSec, 1),
+                          ) * 100
+                        ).toFixed(1)}%`,
+                      }}
+                    />
                   </div>
-                </div>
+                </>
               ) : (
                 <div className="ps-boxes">
                   <div className="ps-box is-p">
@@ -143,7 +159,7 @@ export function AlertCard({
                   </div>
                   <div className="ps-box is-neutral">
                     <span className="ps-lbl">En curso</span>
-                    <span className="ps-val">hace {Math.max(0, Math.round((nowMs - cardQuake.origin) / 1000))} s</span>
+                    <span className="ps-val">{formatAgeEs(Math.max(0, (nowMs - cardQuake.origin) / 1000))}</span>
                   </div>
                 </div>
               )}

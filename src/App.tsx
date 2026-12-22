@@ -369,7 +369,8 @@ export default function App() {
           rows={archive.archivedRows}
           visibleCount={archive.archived.length}
           validCount={archive.archivedValid.length}
-          isConnected={telemetry.isConnected}
+          isConnected={linkOnline}
+          error={error}
           discoveryNote={discovery.discoveryNote}
           discovering={discovery.discovering}
           server={settings.server}

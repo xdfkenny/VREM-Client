@@ -17,6 +17,7 @@ interface Props {
   visibleCount: number;
   validCount: number;
   isConnected: boolean;
+  error: string | null;
   discoveryNote: string | null;
   discovering: boolean;
   server: string;
@@ -44,6 +45,7 @@ export function Sidebar({
   visibleCount,
   validCount,
   isConnected,
+  error,
   discoveryNote,
   discovering,
   server,
@@ -61,28 +63,36 @@ export function Sidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar-head">
-        <h2>Sismos recientes</h2>
-        <div className="scope-tabs" role="tablist" aria-label="Filtro de sismos">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={scope === "all"}
-            className={"scope-tab" + (scope === "all" ? " is-active" : "")}
-            onClick={() => onScopeChange("all")}
-          >
-            Todos ({allCount})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={scope === "local"}
-            className={"scope-tab" + (scope === "local" ? " is-active" : "")}
-            onClick={() => onScopeChange("local")}
-            title={`Sismos dentro de ${maxKm} km de casa`}
-          >
-            En radio ({localCount})
-          </button>
+        <div className="sidebar-title">
+          <span className="sidebar-eyebrow">Actividad sísmica</span>
+          <h2>Sismos recientes</h2>
         </div>
+        <span className={`sidebar-live ${isConnected ? "is-on" : error ? "is-off" : "is-wait"}`}>
+          <span className="live-dot" aria-hidden="true" />
+          {isConnected ? "En vivo" : error ? "Sin señal" : "Conectando"}
+        </span>
+      </div>
+
+      <div className="scope-tabs" role="tablist" aria-label="Filtro de sismos">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={scope === "all"}
+          className={"scope-tab" + (scope === "all" ? " is-active" : "")}
+          onClick={() => onScopeChange("all")}
+        >
+          Todos <span className="scope-count">{allCount}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={scope === "local"}
+          className={"scope-tab" + (scope === "local" ? " is-active" : "")}
+          onClick={() => onScopeChange("local")}
+          title={`Sismos dentro de ${maxKm} km de casa`}
+        >
+          En radio <span className="scope-count">{localCount}</span>
+        </button>
       </div>
 
       <div className="filter-bar">
@@ -154,9 +164,17 @@ export function Sidebar({
 
         {validCount === 0 && !isConnected && (
           <div className="empty-card">
-            <div className="empty-title">Sin conexión con el proxy</div>
+            <div className="empty-title">{error ? "Sin conexión con el proxy" : "Conectando con el proxy"}</div>
             <div className="empty-sub">
-              No se pudo consultar <code>{server}</code>. Verifica que <code>gqproxy</code> esté encendido.
+              {error ? (
+                <>
+                  No se pudo consultar <code>{server}</code>. Verifica que <code>gqproxy</code> esté encendido.
+                </>
+              ) : (
+                <>
+                  Consultando <code>{server}</code> y esperando el flujo GlobalQuake…
+                </>
+              )}
             </div>
             {discoveryNote && <div className="empty-note">{discoveryNote}</div>}
             <div className="empty-actions">

@@ -56,7 +56,10 @@ export function SettingsModal({
     <div className="modal-backdrop" onClick={onClose}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={onSubmit}>
         <div className="modal-head">
-          <h2>Ajustes</h2>
+          <div className="modal-head-title">
+            <h2>Ajustes</h2>
+            <span>Conexión, ubicación y comportamiento de las alertas</span>
+          </div>
           <button type="button" className="ghost icon-btn" onClick={onClose} aria-label="Cerrar ajustes">
             <IconClose />
           </button>

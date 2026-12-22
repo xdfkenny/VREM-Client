@@ -27,6 +27,12 @@ export function StatusClockBar({
   return (
     <div className="status-clock-bar" title="Hora local y estado de telemetría">
       <span className="clock-24h">{formatClock24(nowMs)}</span>
+      <span
+        className={`status-state ${error ? "is-off" : liveConnected || (lastStatusAt && !isStale) ? "is-on" : "is-idle"}`}
+      >
+        <span className="status-pulse" aria-hidden="true" />
+        {error ? "Reconectando" : liveConnected ? "En vivo" : lastStatusAt && !isStale ? "En línea" : "Conectando"}
+      </span>
       <span className="status-sep" />
       <span
         className="status-light-wrap"
