@@ -238,11 +238,14 @@ export function OpsPanel({
   const [stationQuery, setStationQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<number | null>(null);
 
-  const stations = useMemo(() => sortStations(parseStationTuples(stationTuples)), [stationTuples]);
+  const stations = useMemo(() => parseStationTuples(stationTuples), [stationTuples]);
   const stationSummary = useMemo(() => summarizeStations(stations), [stations]);
+  // Sorting thousands of upstream stations is only needed while the station
+  // tab is visible; the Events tab still gets the cheap summary counts.
+  const sortedStations = useMemo(() => (activeTab === "stations" ? sortStations(stations) : []), [activeTab, stations]);
   const visibleStations = useMemo(
     () =>
-      stations.filter((station) => {
+      sortedStations.filter((station) => {
         if (levelFilter !== null && station.level !== levelFilter) return false;
         if (!stationQuery.trim()) return true;
         return matchesSearch(
@@ -250,9 +253,12 @@ export function OpsPanel({
           stationQuery,
         );
       }),
-    [stations, levelFilter, stationQuery],
+    [sortedStations, levelFilter, stationQuery],
   );
 
+  // Global upstream unions can expose thousands of stations; render the most
+  // relevant 150 and let search narrow the full set instead of 5k DOM rows.
+  const displayedStations = visibleStations.slice(0, 150);
   const hasEventFilters = minMagFilter > 0 || scope === "local" || search.trim().length > 0 || swarmOnly;
   const coveragePct = stationSummary.total > 0 ? Math.round((stationSummary.withData / stationSummary.total) * 100) : 0;
 
@@ -370,7 +376,7 @@ export function OpsPanel({
               ))}
             </div>
             <span className="ops-result-count">
-              {visibleCount} de {validCount}
+              {visibleCount} de {scope === "local" ? localCount : allCount}
             </span>
             {hasEventFilters && (
               <button type="button" className="filtered-clear" onClick={onResetFilters}>
@@ -389,8 +395,16 @@ export function OpsPanel({
             >
               <IconWave />
               <span>
-                <b>{swarmOnly ? "Enjambre" : "Posible enjambre"}</b> · {swarmCount}{" "}
-                {swarmCount === 1 ? "grupo detectado" : "grupos detectados"}
+                <b>
+                  {swarmOnly
+                    ? swarmCount === 1
+                      ? "Enjambre"
+                      : "Enjambres"
+                    : swarmCount === 1
+                      ? "Posible enjambre"
+                      : "Posibles enjambres"}
+                </b>{" "}
+                · {swarmCount} {swarmCount === 1 ? "grupo" : "grupos"}
               </span>
               <em>{swarmOnly ? "Quitar" : "Filtrar"}</em>
             </button>
@@ -568,7 +582,7 @@ export function OpsPanel({
           </div>
 
           <div className="station-list">
-            {visibleStations.map((station) => (
+            {displayedStations.map((station) => (
               <StationRow
                 key={`${station.code}-${station.lat}-${station.lon}`}
                 station={station}
@@ -576,6 +590,13 @@ export function OpsPanel({
                 onSelect={() => onSelectStation(station.code, station.lat, station.lon)}
               />
             ))}
+
+            {visibleStations.length > displayedStations.length && (
+              <div className="station-list-foot">
+                Mostrando {displayedStations.length} de {visibleStations.length} estaciones · usa el buscador para
+                acotar
+              </div>
+            )}
 
             {stations.length === 0 && (
               <div className="empty-card">

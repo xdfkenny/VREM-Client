@@ -24,6 +24,7 @@ export interface Status {
     records?: number;
     drain_ms?: number;
     rebuilds?: number;
+    banks?: number;
   };
   sources?: Array<{ name: string; status: string; records: number }>;
 }

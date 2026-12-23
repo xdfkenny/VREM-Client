@@ -86,6 +86,23 @@ describe("swarm detection", () => {
     );
   });
 
+  it("ignores members below the configured magnitude floor", () => {
+    const base = 1_700_000_000_000;
+    const h = 3_600_000;
+    const members = [
+      { id: "a", quake: quake({ uuid: "a", origin: base, magnitude: 3.4 }) },
+      { id: "b", quake: quake({ uuid: "b", origin: base + h, magnitude: 3.6 }) },
+      { id: "c", quake: quake({ uuid: "c", origin: base + 2 * h, magnitude: 1.8 }) },
+    ];
+    assert.equal(detectSwarms(members, { minMagnitude: 3 }).length, 0);
+    assert.equal(
+      detectSwarms([...members, { id: "d", quake: quake({ uuid: "d", origin: base + 3 * h, magnitude: 3.8 }) }], {
+        minMagnitude: 3,
+      }).length,
+      1,
+    );
+  });
+
   it("returns nothing for fewer than three events", () => {
     const base = 1_700_000_000_000;
     assert.deepEqual(

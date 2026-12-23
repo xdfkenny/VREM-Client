@@ -806,6 +806,14 @@
   color: #e0f2fe;
 }
 
+.station-list-foot {
+  padding: 8px 5px 4px;
+  text-align: center;
+  font-size: 8.5px;
+  line-height: 1.5;
+  color: #6f8db0;
+}
+
 .station-list {
   flex: 1;
   min-height: 0;
@@ -3393,6 +3401,24 @@
   display: none;
 }
 
+.pwa-toast {
+  top: 68px;
+  z-index: 90;
+  max-width: calc(100vw - 28px);
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(8, 14, 25, 0.96);
+  border-color: rgba(148, 163, 184, 0.2);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(14px);
+}
+
+.pwa-toast button {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+}
+
 /* --------------------------------------------------------------- responsive */
 
 @media (max-width: 1460px) {
@@ -3820,6 +3846,18 @@
 @media (max-width: 900px) {
   .pwa-install {
     top: 142px;
+  }
+
+  .app:has(.inspector-panel) .pwa-install,
+  .app:has(.timeline-dock.has-selection) .pwa-install {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .pwa-toast {
+    top: 88px;
+    width: max-content;
   }
 }
 

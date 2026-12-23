@@ -45,6 +45,7 @@ export interface ArchiveQuakes {
   /** Time-ordered members used by the seismicity timeline and swarm detection. */
   archivedTimeline: SwarmMember[];
   archivedLocal: Quake[];
+  archivedLocalTotal: number;
   archivedAll: Quake[];
   /** Visible list for the selected scope, before display sorting. */
   archived: Quake[];
@@ -100,10 +101,17 @@ export function useArchiveQuakes({
     [archivedFiltered],
   );
 
-  const swarms = useMemo(
-    () => detectSwarms(archivedTimeline, { windowHours: 24, radiusKm: 50, minEvents: 3 }),
-    [archivedTimeline],
-  );
+  const swarms = useMemo(() => {
+    const detected = detectSwarms(archivedTimeline, {
+      windowHours: 24,
+      radiusKm: 50,
+      minEvents: 3,
+      minMagnitude: 3,
+    });
+    // Global public catalogues can contain dozens of microquake bursts; keep
+    // the strongest handful so badges stay meaningful instead of painting every row.
+    return [...detected].sort((a, b) => b.maxMag - a.maxMag || b.count - a.count || b.endMs - a.endMs).slice(0, 4);
+  }, [archivedTimeline]);
   const swarmLookup = useMemo(() => {
     const map = new Map<string, SwarmCluster>();
     for (const swarm of swarms) {
@@ -125,14 +133,12 @@ export function useArchiveQuakes({
     return archivedFiltered.filter((q, i) => swarmLookup.has(quakeId(q, i)));
   }, [archivedFiltered, swarmLookup, swarmOnly]);
 
-  const archivedLocal = useMemo(
-    () =>
-      listPool
-        .filter((q) => gcdKm(homeLat, homeLon, q.lat, q.lon) <= maxKm)
-        .sort((a, b) => b.origin - a.origin)
-        .slice(0, 120),
+  const archivedLocalAll = useMemo(
+    () => listPool.filter((q) => gcdKm(homeLat, homeLon, q.lat, q.lon) <= maxKm).sort((a, b) => b.origin - a.origin),
     [listPool, homeLat, homeLon, maxKm],
   );
+
+  const archivedLocal = useMemo(() => archivedLocalAll.slice(0, 120), [archivedLocalAll]);
 
   const archivedAll = useMemo(() => [...listPool].sort((a, b) => b.origin - a.origin).slice(0, 150), [listPool]);
 
@@ -172,6 +178,7 @@ export function useArchiveQuakes({
     archivedFiltered,
     archivedTimeline,
     archivedLocal,
+    archivedLocalTotal: archivedLocalAll.length,
     archivedAll,
     archived: visible,
     archivedRows,

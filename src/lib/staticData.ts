@@ -40,7 +40,7 @@ export const MMI_LEGEND = [
 export const STATION_LEGEND = [
   { label: "Normal", color: "#22c55e" },
   { label: "Elevado", color: "#facc15" },
-  { label: "Evento", color: "#f97316" },
+  { label: "Alto", color: "#f97316" },
   { label: "Fuerte", color: "#ef4444" },
   { label: "Extremo", color: "#e879f9" },
 ];

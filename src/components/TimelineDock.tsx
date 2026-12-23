@@ -76,6 +76,22 @@ export function TimelineDock({
   const highlighted =
     activeHover ?? (selectedQuakeId ? (data.events.find((e) => e.id === selectedQuakeId) ?? null) : null);
 
+  // A 24 h public catalogue can hold hundreds of events; keep the histogram
+  // faithful to every event while plotting the strongest dots (plus the
+  // selected one) so the strip stays readable and cheap to render.
+  const plottedEvents = useMemo(() => {
+    if (data.events.length <= 72) return data.events;
+    const top = [...data.events]
+      .sort((a, b) => b.quake.magnitude - a.quake.magnitude || b.quake.origin - a.quake.origin)
+      .slice(0, 72);
+    const keep = new Set(top.map((event) => event.id));
+    if (selectedQuakeId) {
+      const selected = data.events.find((event) => event.id === selectedQuakeId);
+      if (selected) keep.add(selected.id);
+    }
+    return data.events.filter((event) => keep.has(event.id));
+  }, [data.events, selectedQuakeId]);
+
   const metrics = replay.metrics;
   const pPct = metrics ? Math.min(100, Math.max(0, (metrics.pTravelSec / replay.durationSec) * 100)) : 0;
   const sPct = metrics ? Math.min(100, Math.max(0, (metrics.sTravelSec / replay.durationSec) * 100)) : 0;
@@ -205,12 +221,12 @@ export function TimelineDock({
                 })}
               </div>
               <div className="timeline-baseline" aria-hidden="true" />
-              {data.events.map((entry) => {
+              {plottedEvents.map((entry) => {
                 const q = entry.quake;
                 const left = Math.min(99, Math.max(1, ((q.origin - data.startMs) / span) * 100));
                 const magNorm = Math.min(1, Math.max(0, (q.magnitude - 2) / 5.5));
                 const bottom = 10 + magNorm * 64;
-                const size = 8 + magNorm * 7;
+                const size = 7 + magNorm * 5;
                 const selected = entry.id === selectedQuakeId;
                 const hovered = entry.id === hoveredId;
                 const style = {

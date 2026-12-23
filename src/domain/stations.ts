@@ -12,7 +12,7 @@ export const STATION_LEVELS: StationMeta[] = [
   { level: 0, label: "Sin datos", color: "#475569", description: "Estación sin datos recientes" },
   { level: 1, label: "Normal", color: "#22c55e", description: "Lectura estable dentro del ruido de fondo" },
   { level: 2, label: "Elevado", color: "#facc15", description: "Relación elevada o estación en modo evento" },
-  { level: 3, label: "Evento", color: "#f97316", description: "Activación sísmica significativa" },
+  { level: 3, label: "Alto", color: "#f97316", description: "Señal alta (STA/LTA ≥ 64) o modo evento intenso" },
   { level: 4, label: "Fuerte", color: "#ef4444", description: "Señal fuerte en la estación" },
   { level: 5, label: "Extremo", color: "#e879f9", description: "Señal extrema / saturación" },
 ];

@@ -145,6 +145,13 @@ export default function App() {
     liveFeed: stream.liveFeed,
     status: polling.status,
   });
+  // Upstream public feeds include constant M1.x microquakes around the world.
+  // Only events meeting the configured alert magnitude drive the card, camera
+  // and status indicators; lists/timeline still keep the full catalogue.
+  const significantLiveQuakes = useMemo(
+    () => live.liveQuakes.filter((q) => q.magnitude >= settings.minMag),
+    [live.liveQuakes, settings.minMag],
+  );
   const threat = useHomeThreat({ drill, liveQuakes: live.liveQuakes, isDrill: live.isDrill, settings, clock });
 
   const archive = useArchiveQuakes({
@@ -252,7 +259,7 @@ export default function App() {
     showStations: settings.showStations,
     mapTheme: settings.mapTheme,
     focusedStation: selectedStationCoords,
-    clusters: !threat.homeEewGate && live.liveQuakes.length === 0 ? stream.liveFeed?.clusters : undefined,
+    clusters: !threat.homeEewGate && significantLiveQuakes.length === 0 ? stream.liveFeed?.clusters : undefined,
     onSelectQuake: (id) => {
       setSelectedQuakeId(id);
       setSelectedStationCode(null);
@@ -277,12 +284,12 @@ export default function App() {
     onCameraMove: () => setCinemaPausedUntil(Date.now() + 25_000),
   });
 
-  useAnimationClock({ activeCount: live.liveQuakes.length + (replay.playing ? 1 : 0), setClock });
-  const orderedLiveQuakes = sortLiveQuakes(live.liveQuakes);
+  useAnimationClock({ activeCount: significantLiveQuakes.length + (replay.playing ? 1 : 0), setClock });
+  const orderedLiveQuakes = sortLiveQuakes(significantLiveQuakes);
   const primaryQuake = orderedLiveQuakes.length > 0 ? orderedLiveQuakes[liveCardIdx % orderedLiveQuakes.length] : null;
   useMapLayers({
     mapReady: mapEngine.mapReady,
-    liveQuakes: live.liveQuakes,
+    liveQuakes: significantLiveQuakes,
     primaryQuake,
     selectedQuake,
     replayElapsedSec: mapReplayElapsed,
@@ -295,7 +302,7 @@ export default function App() {
   useHomeMarker({ mapReady: mapEngine.mapReady, loaded, settings, mapRef });
   useMapQuakes({
     mapReady: mapEngine.mapReady,
-    liveQuakes: live.liveQuakes,
+    liveQuakes: significantLiveQuakes,
     archiveEvents: mapArchiveEvents,
     selectedQuakeId,
     selectedQuake,
@@ -324,7 +331,7 @@ export default function App() {
     isDrill: live.isDrill,
     cinemaPausedUntil,
     clock,
-    liveQuakes: live.liveQuakes,
+    liveQuakes: significantLiveQuakes,
     primaryQuake,
     clusters: stream.liveFeed?.clusters,
     suppressAuto: !!selectedQuake || !!selectedStation,
@@ -362,7 +369,7 @@ export default function App() {
     homeQuake: threat.homeQuake,
     homeCountdown: threat.countdown,
     clock,
-    liveQuakes: live.liveQuakes,
+    liveQuakes: significantLiveQuakes,
     liveCardIdx,
     clusters: stream.liveFeed?.clusters,
     isDrill: live.isDrill,
@@ -378,7 +385,7 @@ export default function App() {
     nowMs,
     isDrill: live.isDrill,
     homeEewGate: threat.homeEewGate,
-    liveQuakeCount: live.liveQuakes.length,
+    liveQuakeCount: significantLiveQuakes.length,
     cinematicMode: settings.cinematicMode,
     cinemaPausedUntil,
   });
@@ -665,8 +672,8 @@ export default function App() {
             onCollapse={() => setPanelOpen(false)}
             scope={quakeScope}
             onScopeChange={setQuakeScope}
-            allCount={archive.archivedAll.length + liveFilter.allCount}
-            localCount={archive.archivedLocal.length + liveFilter.localCount}
+            allCount={archive.archivedFiltered.length + liveFilter.allCount}
+            localCount={archive.archivedLocalTotal + liveFilter.localCount}
             minMagFilter={minMagFilter}
             onMinMagChange={setMinMagFilter}
             search={searchQuery}
@@ -764,14 +771,14 @@ export default function App() {
                 hasTopStrip={telemetry.hasTopStrip}
                 homeEewGate={threat.homeEewGate}
                 isDrill={live.isDrill}
-                liveQuakeCount={live.liveQuakes.length}
+                liveQuakeCount={significantLiveQuakes.length}
                 liveCardIdx={liveCardIdx}
                 etaRecalculating={etaRecalcUntil > nowMs}
                 nowMs={nowMs}
                 spokenText={spokenText}
                 spokenGloss={spokenGloss}
                 sound={settings.sound}
-                onNextCard={() => setLiveCardIdx((n) => (n + 1) % live.liveQuakes.length)}
+                onNextCard={() => setLiveCardIdx((n) => (n + 1) % Math.max(1, significantLiveQuakes.length))}
                 onToggleSound={() => setSettings((prev) => ({ ...prev, sound: !prev.sound }))}
                 onStopDrill={drillDemo.stopDrill}
                 onFocusCard={() => {
@@ -830,7 +837,7 @@ export default function App() {
             homeLon={settings.homeLon}
             nowMs={nowMs}
             replay={replay}
-            liveQuakes={live.liveQuakes}
+            liveQuakes={significantLiveQuakes}
             archiveAll={archive.archivedValid}
             swarms={archive.swarms}
             stationSummary={stationSummary}

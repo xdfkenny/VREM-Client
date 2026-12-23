@@ -163,6 +163,8 @@ export interface SwarmOptions {
   windowHours?: number;
   radiusKm?: number;
   minEvents?: number;
+  /** Ignore weaker events so global microquake catalogs do not flood the UI. */
+  minMagnitude?: number;
 }
 
 /**
@@ -176,13 +178,15 @@ export function detectSwarms(members: SwarmMember[], options: SwarmOptions = {})
   const windowMs = (options.windowHours ?? 24) * 3_600_000;
   const radiusKm = options.radiusKm ?? 50;
   const minEvents = options.minEvents ?? 3;
+  const minMagnitude = options.minMagnitude ?? 0;
   const valid = members.filter(
     (m) =>
       m.quake &&
       Number.isFinite(m.quake.lat) &&
       Number.isFinite(m.quake.lon) &&
       Number.isFinite(m.quake.origin) &&
-      Number.isFinite(m.quake.magnitude),
+      Number.isFinite(m.quake.magnitude) &&
+      m.quake.magnitude >= minMagnitude,
   );
   if (valid.length < minEvents) return [];
 

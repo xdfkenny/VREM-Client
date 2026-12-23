@@ -539,7 +539,13 @@ export function InspectorPanel({
                 </div>
                 <div>
                   <span>Motor</span>
-                  <b>{status?.detector ? "Detección activa" : status?.detector === false ? "En pausa" : "Sin datos"}</b>
+                  <b>
+                    {status?.detector
+                      ? "Nativo activo"
+                      : (status?.engine?.banks ?? 0) > 0 || (status?.engine?.records ?? 0) > 0
+                        ? "Python activo"
+                        : "Sin datos"}
+                  </b>
                 </div>
                 <div>
                   <span>Registros</span>
