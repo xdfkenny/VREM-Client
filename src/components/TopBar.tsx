@@ -77,14 +77,32 @@ export function TopBar({
       <div className="topbar-left">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+              <defs>
+                <linearGradient id="vrem-topbar-wave" x1="4" y1="16" x2="28" y2="16" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#34d399" />
+                  <stop offset="60%" stopColor="#38bdf8" />
+                  <stop offset="100%" stopColor="#7dd3fc" />
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="30" height="30" rx="7" fill="#050a12" stroke="#1b2c43" strokeWidth="1.25" />
+              <circle
+                cx="16"
+                cy="16"
+                r="11"
+                stroke="#38bdf8"
+                strokeWidth="1"
+                strokeDasharray="2 2.5"
+                strokeOpacity="0.38"
+              />
               <path
-                d="M2 17h5l3-9 5 17 4-13 3 5h8"
-                stroke="currentColor"
+                d="M 4 16.5 L 8.5 16.5 L 13 23 L 18.5 8.5 L 22.5 19 L 25 16.5 L 28 16.5"
+                stroke="url(#vrem-topbar-wave)"
                 strokeWidth="2.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              <circle cx="18.5" cy="8.5" r="2" fill="#e9f1fb" stroke="#38bdf8" strokeWidth="0.9" />
             </svg>
           </span>
           <span className="brand-text">

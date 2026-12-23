@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="vrem-mark-mono-title">
+  <title id="vrem-mark-mono-title">VREM EEW Monochrome Mark</title>
+  <!-- Single-color scalable mark (uses currentColor for easy CSS/theme embedding) -->
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Dashed P-wave outer ring -->
+    <circle cx="64" cy="64" r="50" stroke-width="2" stroke-dasharray="4 8" stroke-opacity="0.38"/>
+
+    <!-- S-wave arcs -->
+    <path d="M 32.9 32.9 A 44 44 0 0 1 95.1 32.9" stroke-width="2.5" stroke-opacity="0.65"/>
+    <path d="M 95.1 95.1 A 44 44 0 0 1 32.9 95.1" stroke-width="2.5" stroke-opacity="0.65"/>
+
+    <!-- Micro pulse ring at peak -->
+    <circle cx="73" cy="34" r="11" stroke-width="2" stroke-opacity="0.6"/>
+
+    <!-- Seismic V-pulse waveform -->
+    <path d="M 14 64 L 29 64 L 35.5 51.5 L 42 64 L 54.5 92 L 73 34 L 83.5 74.5 L 90.5 57 L 96 64 L 114 64"
+          stroke-width="7.5"/>
+  </g>
+  <!-- Solid epicenter node -->
+  <circle cx="73" cy="34" r="5.5" fill="currentColor"/>
+</svg>

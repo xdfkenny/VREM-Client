@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="vrem-icon-dark-title">
+  <title id="vrem-icon-dark-title">VREM EEW Logo Icon (Dark)</title>
+  <defs>
+    <radialGradient id="vrem-bg-dark" cx="50%" cy="28%" r="76%">
+      <stop offset="0%" stop-color="#0e2238"/>
+      <stop offset="55%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </radialGradient>
+    <linearGradient id="vrem-border-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#1b2c43" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="vrem-wave-dark" x1="16" y1="64" x2="112" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.7"/>
+      <stop offset="28%" stop-color="#34d399"/>
+      <stop offset="62%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.85"/>
+    </linearGradient>
+    <radialGradient id="vrem-epicenter-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#0ea5e9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="vrem-soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="vrem-squircle-clip">
+      <rect x="4" y="4" width="120" height="120" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <!-- Container -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#vrem-bg-dark)"/>
+
+  <!-- Internal radial wavefronts clipped to container -->
+  <g clip-path="url(#vrem-squircle-clip)">
+    <!-- Subtle epicenter halo -->
+    <circle cx="73" cy="34" r="34" fill="url(#vrem-epicenter-glow)"/>
+
+    <!-- Expanding P-wave dashed radar ring -->
+    <circle cx="64" cy="64" r="46" fill="none" stroke="#38bdf8" stroke-width="1.25" stroke-dasharray="3.5 6" stroke-opacity="0.28"/>
+
+    <!-- S-wave concentric directional arcs -->
+    <path d="M 35.7 35.7 A 40 40 0 0 1 92.3 35.7" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-opacity="0.4"/>
+    <path d="M 92.3 92.3 A 40 40 0 0 1 35.7 92.3" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-opacity="0.32"/>
+
+    <!-- Faint baseline reference ticks -->
+    <line x1="16" y1="64" x2="112" y2="64" stroke="#8ea3bb" stroke-width="0.75" stroke-opacity="0.16"/>
+
+    <!-- Expanding micro-ring around peak node -->
+    <circle cx="73" cy="34" r="10.5" fill="none" stroke="#7dd3fc" stroke-width="1.25" stroke-opacity="0.48"/>
+  </g>
+
+  <!-- Seismic V-pulse waveform -->
+  <path d="M 16 64 L 29 64 L 35.5 51.5 L 42 64 L 54.5 92 L 73 34 L 83.5 74.5 L 90.5 57 L 96 64 L 112 64"
+        fill="none"
+        stroke="url(#vrem-wave-dark)"
+        stroke-width="6.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        filter="url(#vrem-soft-glow)"/>
+
+  <!-- Epicenter peak node -->
+  <circle cx="73" cy="34" r="5" fill="#e9f1fb"/>
+  <circle cx="73" cy="34" r="5" fill="none" stroke="#38bdf8" stroke-width="2"/>
+
+  <!-- Outer border -->
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="none" stroke="url(#vrem-border-dark)" stroke-width="1.75"/>
+</svg>

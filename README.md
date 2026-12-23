@@ -1,4 +1,10 @@
-# VREM EEW (VREM-Client)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/vrem-wordmark-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/brand/vrem-wordmark-light.svg" />
+    <img src="docs/brand/vrem-wordmark-dark.svg" alt="VREM EEW — Alerta Sísmica · Venezuela" width="420" />
+  </picture>
+</p>
 
 <p align="center">
   <a href="https://github.com/xdfkenny/VREM-Client/actions/workflows/ci.yml"><img src="https://github.com/xdfkenny/VREM-Client/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -10,7 +16,7 @@
 
 > Desktop and installable-PWA earthquake early-warning (EEW) console for Venezuela, built with Tauri 2, React 19, TypeScript, and MapLibre GL.
 
-**VREM EEW** is a _renderer_, not a detector. A GlobalQuake-compatible proxy (`gqproxy` / VREM-Proxy) handles picking, association, and location; this client subscribes to that proxy, plots live stations and expanding P/S wavefronts on a self-hosted vector map, and turns detections into a countdown to S-wave arrival at your home coordinates. The shell is a three-column operations console (event/station explorer, map stage with timeline and replay, and an inspector) that works in Tauri 2 on Windows, macOS and Linux or as an installable PWA.
+**VREM EEW** is a _renderer_, not a detector. A GlobalQuake-compatible proxy (`gqproxy` / VREM-Proxy) handles picking, association, and location; this client subscribes to that proxy, plots live stations and expanding P/S wavefronts on a self-hosted vector map, and turns detections into a countdown to S-wave arrival at your home coordinates. The shell is a three-column operations console (event/station explorer, map stage with timeline and replay, and an inspector) styled as a restrained, flat monitoring desk instead of a glossy dashboard. It works in Tauri 2 on Windows, macOS and Linux or as an installable PWA.
 
 ---
 
@@ -24,7 +30,7 @@
 - **Live station monitor** — parses GlobalQuake station tuples into six activation levels, shows coverage/event-mode summaries, per-level filters and a searchable station list (up to 150 rows rendered at once, search across all); clicking a station highlights it on the map and opens its inspector card.
 - **Map tooling** — regional/world view, home centring, fit visible events, fullscreen, layer switches (stations, P/S fronts, intensity field, historical events) and two basemap palettes (Abismo / Grafito). All preferences persist.
 - **Command palette and keyboard shortcuts** — `Ctrl/⌘ K` or `/` opens global search for events and actions; `?` opens the shortcut reference; Space/R/[/] control replay; M/I/W/H/L/T/C/S drive the workspace.
-- **Alert console** — severity-coloured EEW card with MMI badge, P/S countdown, wave progress and spoken transcript; drill/simulated doublet, cluster detection banner, cinematic camera director and audio alerts remain available. Upstream microquakes below `minMag` never steal the camera or raise a card.
+- **Alert console** — severity-coloured EEW card with MMI badge, P/S countdown, wave progress and spoken transcript; drill/simulated doublet, cluster detection banner, cinematic camera director and audio alerts remain available. Upstream microquakes below `minMag` and level-0 single-station clusters never steal the camera or raise a card.
 - **Live seismic feed** — subscribes to stations, detections, active events, archive, engine state, and source health from `gqproxy`, with stale/offline retry states.
 - **Self-hosted vector map** — MapLibre GL backed by a committed PMTiles v3 archive (`public/geo/regions.pmtiles`) with administrative regions, country outlines, shaking-coloured station markers, detection clusters, modelled MMI bands, small-quake hexagonal shakemaps and expanding P/S wavefront rings.
 - **Countdown audio** — computes travel times from a precomputed P/S table (`src/data/time.json`), predicts shaking at home, and speaks a Spanish countdown through the operating system voice when available (with a Spanish on-screen transcript). Browsers/webviews without a Spanish voice fall back to the bundled CC0 clip bank and WebAudio scheduler, switching to digit-by-digit in the final ten seconds.
@@ -78,7 +84,7 @@ src/
   domain/                 pure logic: shaking model, MMI, P/S countdown, event analysis, swarms, station levels, hex grid
   hooks/                  feed streaming, polling, replay clock, countdown announcer, cinematic director, settings store
   lib/                    proxy client, MapLibre renderer, map themes, search, WebAudio scheduler, drill generator, geo math
-  styles/                 theme.css tokens + workbench.css shell layout and components
+  styles/                 legacy theme/workbench layers + instrument.css flat monitoring skin
   data/time.json          precomputed P/S travel-time table (distance -> seconds)
 public/
   clips/*.wav             generated spoken countdown and alert cues (Piper, CC0 voice)

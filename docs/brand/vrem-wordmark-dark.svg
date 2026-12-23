@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 144" width="560" height="144" role="img" aria-labelledby="vrem-wordmark-dark-title">
+  <title id="vrem-wordmark-dark-title">VREM EEW Horizontal Lockup (Dark)</title>
+  <defs>
+    <radialGradient id="wm-bg-dark" cx="50%" cy="28%" r="76%">
+      <stop offset="0%" stop-color="#0e2238"/>
+      <stop offset="55%" stop-color="#07111e"/>
+      <stop offset="100%" stop-color="#050a12"/>
+    </radialGradient>
+    <linearGradient id="wm-border-dark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#1b2c43" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="wm-wave-dark" x1="16" y1="64" x2="112" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.7"/>
+      <stop offset="28%" stop-color="#34d399"/>
+      <stop offset="62%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.85"/>
+    </linearGradient>
+    <radialGradient id="wm-epicenter-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="60%" stop-color="#0ea5e9" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="wm-squircle-clip">
+      <rect x="4" y="4" width="120" height="120" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <!-- Left Icon Mark -->
+  <g transform="translate(8, 8)">
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#wm-bg-dark)"/>
+    <g clip-path="url(#wm-squircle-clip)">
+      <circle cx="73" cy="34" r="34" fill="url(#wm-epicenter-glow)"/>
+      <circle cx="64" cy="64" r="46" fill="none" stroke="#38bdf8" stroke-width="1.25" stroke-dasharray="3.5 6" stroke-opacity="0.28"/>
+      <path d="M 35.7 35.7 A 40 40 0 0 1 92.3 35.7" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-opacity="0.4"/>
+      <path d="M 92.3 92.3 A 40 40 0 0 1 35.7 92.3" fill="none" stroke="#34d399" stroke-width="1.75" stroke-linecap="round" stroke-opacity="0.32"/>
+      <line x1="16" y1="64" x2="112" y2="64" stroke="#8ea3bb" stroke-width="0.75" stroke-opacity="0.16"/>
+      <circle cx="73" cy="34" r="10.5" fill="none" stroke="#7dd3fc" stroke-width="1.25" stroke-opacity="0.48"/>
+    </g>
+    <path d="M 16 64 L 29 64 L 35.5 51.5 L 42 64 L 54.5 92 L 73 34 L 83.5 74.5 L 90.5 57 L 96 64 L 112 64"
+          fill="none"
+          stroke="url(#wm-wave-dark)"
+          stroke-width="6.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"/>
+    <circle cx="73" cy="34" r="5" fill="#e9f1fb"/>
+    <circle cx="73" cy="34" r="5" fill="none" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="4" y="4" width="120" height="120" rx="28" fill="none" stroke="url(#wm-border-dark)" stroke-width="1.75"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text x="160" y="79"
+        font-family="'Inter', 'SF Pro Display', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif"
+        font-size="64"
+        font-weight="800"
+        letter-spacing="4"
+        fill="#e9f1fb">VREM</text>
+
+  <!-- EEW Badge Pill -->
+  <g transform="translate(384, 38)">
+    <rect x="0" y="0" width="84" height="36" rx="9" fill="#0ea5e9" fill-opacity="0.14" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.65"/>
+    <text x="42" y="25"
+          text-anchor="middle"
+          font-family="'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace"
+          font-size="18"
+          font-weight="700"
+          letter-spacing="2.5"
+          fill="#7dd3fc">EEW</text>
+  </g>
+
+  <!-- Subtitle -->
+  <text x="162" y="109"
+        font-family="'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace"
+        font-size="13.5"
+        font-weight="500"
+        letter-spacing="2.8"
+        fill="#8ea3bb">ALERTA SÍSMICA · VENEZUELA</text>
+</svg>
