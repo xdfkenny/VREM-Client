@@ -3,7 +3,7 @@
 // (HTML, JS, CSS, icons, clips) while leaving live proxy APIs and the 54 MB
 // PMTiles archive to the browser's own cache/range handling.
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 function walk(dir, base = dir, out = []) {
@@ -87,7 +87,7 @@ function bundleVersion(outDir, files) {
   hash.update("vrem-eew-pwa-v1");
   for (const rel of files.sort()) {
     hash.update(rel);
-    hash.update(String(statSync(join(outDir, rel)).size));
+    hash.update(readFileSync(join(outDir, rel)));
   }
   return hash.digest("hex").slice(0, 12);
 }

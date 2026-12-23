@@ -184,15 +184,12 @@ export function InspectorPanel({
       .catch(() => undefined);
   };
 
-  const title = selectedStation ? "Estación" : selectedQuake ? "Evento sísmico" : "Resumen operativo";
+  const title = selectedStation ? "Estación" : selectedQuake ? "Evento" : "Resumen";
 
   return (
     <aside className="inspector-panel" aria-label="Inspector sísmico">
       <div className="inspector-head">
-        <div className="sidebar-title">
-          <span className="sidebar-eyebrow">Inspector</span>
-          <h2>{title}</h2>
-        </div>
+        <h2>{title}</h2>
         <button
           type="button"
           className="ghost icon-btn inspector-close"

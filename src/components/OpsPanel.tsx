@@ -265,9 +265,29 @@ export function OpsPanel({
   return (
     <aside className="ops-panel" aria-label="Explorador sísmico">
       <div className="ops-head">
-        <div className="sidebar-title">
-          <span className="sidebar-eyebrow">Centro de operaciones</span>
-          <h2>Explorador sísmico</h2>
+        <div className="ops-tabs" role="tablist" aria-label="Secciones del explorador">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "events"}
+            className={`ops-tab${activeTab === "events" ? " is-active" : ""}`}
+            onClick={() => onTabChange("events")}
+          >
+            <IconActivity />
+            <span>Eventos</span>
+            <span className="scope-count">{allCount}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "stations"}
+            className={`ops-tab${activeTab === "stations" ? " is-active" : ""}`}
+            onClick={() => onTabChange("stations")}
+          >
+            <IconRadio />
+            <span>Estaciones</span>
+            <span className="scope-count">{stationSummary.total}</span>
+          </button>
         </div>
         <button
           type="button"
@@ -277,31 +297,6 @@ export function OpsPanel({
           aria-label="Ocultar panel lateral"
         >
           <IconClose />
-        </button>
-      </div>
-
-      <div className="ops-tabs" role="tablist" aria-label="Secciones del explorador">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "events"}
-          className={`ops-tab${activeTab === "events" ? " is-active" : ""}`}
-          onClick={() => onTabChange("events")}
-        >
-          <IconActivity />
-          <span>Eventos</span>
-          <span className="scope-count">{allCount}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "stations"}
-          className={`ops-tab${activeTab === "stations" ? " is-active" : ""}`}
-          onClick={() => onTabChange("stations")}
-        >
-          <IconRadio />
-          <span>Estaciones</span>
-          <span className="scope-count">{stationSummary.total}</span>
         </button>
       </div>
 

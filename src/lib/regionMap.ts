@@ -170,11 +170,11 @@ function stationLevel(ratio: number, flags: number): number {
 
 const TRIANGLE_SPECS: ReadonlyArray<{ id: string; fill: string; stroke: string; strokeWidth: number }> = [
   { id: "tri-0", fill: "#334155", stroke: "#090d13", strokeWidth: 1.8 },
-  { id: "tri-1", fill: "#22c55e", stroke: "#090d13", strokeWidth: 2.0 },
-  { id: "tri-2", fill: "#facc15", stroke: "#090d13", strokeWidth: 2.2 },
-  { id: "tri-3", fill: "#f97316", stroke: "#ffffff", strokeWidth: 2.4 },
-  { id: "tri-4", fill: "#ef4444", stroke: "#ffffff", strokeWidth: 2.6 },
-  { id: "tri-5", fill: "#e879f9", stroke: "#ffffff", strokeWidth: 2.8 },
+  { id: "tri-1", fill: "#4fae78", stroke: "#090d13", strokeWidth: 2.0 },
+  { id: "tri-2", fill: "#c7a141", stroke: "#090d13", strokeWidth: 2.2 },
+  { id: "tri-3", fill: "#c77c3e", stroke: "#ffffff", strokeWidth: 2.4 },
+  { id: "tri-4", fill: "#c95a57", stroke: "#ffffff", strokeWidth: 2.6 },
+  { id: "tri-5", fill: "#9c78c4", stroke: "#ffffff", strokeWidth: 2.8 },
 ];
 
 function createTriangleImageData(
@@ -491,14 +491,14 @@ export class RegionMap {
               0,
               "#334155",
               1,
-              "#22c55e",
+              "#4fae78",
               2,
-              "#facc15",
+              "#c7a141",
               3,
-              "#f97316",
+              "#c77c3e",
               4,
-              "#ef4444",
-              "#e879f9",
+              "#c95a57",
+              "#9c78c4",
             ],
             "circle-stroke-opacity": 0.82,
           },

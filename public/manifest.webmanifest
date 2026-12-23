@@ -14,8 +14,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#050a12",
-  "theme_color": "#050a12",
+  "background_color": "#0a0e13",
+  "theme_color": "#0a0e13",
   "categories": [
     "news",
     "weather",

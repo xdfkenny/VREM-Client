@@ -26,6 +26,7 @@ import { SettingsModal } from "@/components/SettingsModal";
 import { ShortcutsModal } from "@/components/ShortcutsModal";
 import { TimelineDock, type DockTab } from "@/components/TimelineDock";
 import { TopBar } from "@/components/TopBar";
+import { filterSignificantClusters } from "@/domain/clusters";
 import { analyzeQuake } from "@/domain/eventAnalysis";
 import { parseStationTuples, summarizeStations } from "@/domain/stations";
 import { useAnimationClock } from "@/hooks/useAnimationClock";
@@ -152,6 +153,10 @@ export default function App() {
     () => live.liveQuakes.filter((q) => q.magnitude >= settings.minMag),
     [live.liveQuakes, settings.minMag],
   );
+  const significantClusters = useMemo(
+    () => filterSignificantClusters(stream.liveFeed?.clusters),
+    [stream.liveFeed?.clusters],
+  );
   const threat = useHomeThreat({ drill, liveQuakes: live.liveQuakes, isDrill: live.isDrill, settings, clock });
 
   const archive = useArchiveQuakes({
@@ -259,7 +264,7 @@ export default function App() {
     showStations: settings.showStations,
     mapTheme: settings.mapTheme,
     focusedStation: selectedStationCoords,
-    clusters: !threat.homeEewGate && significantLiveQuakes.length === 0 ? stream.liveFeed?.clusters : undefined,
+    clusters: !threat.homeEewGate && significantLiveQuakes.length === 0 ? significantClusters : undefined,
     onSelectQuake: (id) => {
       setSelectedQuakeId(id);
       setSelectedStationCode(null);
@@ -333,7 +338,7 @@ export default function App() {
     clock,
     liveQuakes: significantLiveQuakes,
     primaryQuake,
-    clusters: stream.liveFeed?.clusters,
+    clusters: significantClusters,
     suppressAuto: !!selectedQuake || !!selectedStation,
     mapRef,
     lastCinemaFocusRef,
@@ -371,7 +376,7 @@ export default function App() {
     clock,
     liveQuakes: significantLiveQuakes,
     liveCardIdx,
-    clusters: stream.liveFeed?.clusters,
+    clusters: significantClusters,
     isDrill: live.isDrill,
     homeLat: settings.homeLat,
     homeLon: settings.homeLon,
@@ -841,7 +846,7 @@ export default function App() {
             archiveAll={archive.archivedValid}
             swarms={archive.swarms}
             stationSummary={stationSummary}
-            clusterCount={stream.liveFeed?.clusters?.length ?? 0}
+            clusterCount={significantClusters.length}
             status={polling.status}
             isConnected={linkOnline}
             error={error}

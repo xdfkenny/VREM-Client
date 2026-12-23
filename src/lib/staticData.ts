@@ -38,11 +38,11 @@ export const MMI_LEGEND = [
 ].map((item) => ({ ...item, ...mmiStyle(item.level) }));
 
 export const STATION_LEGEND = [
-  { label: "Normal", color: "#22c55e" },
-  { label: "Elevado", color: "#facc15" },
-  { label: "Alto", color: "#f97316" },
-  { label: "Fuerte", color: "#ef4444" },
-  { label: "Extremo", color: "#e879f9" },
+  { label: "Normal", color: "#4fae78" },
+  { label: "Elevado", color: "#c7a141" },
+  { label: "Alto", color: "#c77c3e" },
+  { label: "Fuerte", color: "#c95a57" },
+  { label: "Extremo", color: "#9c78c4" },
 ];
 
 export const THRESHOLD_PRESETS = [
